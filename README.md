@@ -47,7 +47,7 @@ There are currently **2 templates**. Both are community adaptations, not officia
 | Template | Purpose | Status | Deploy |
 | --- | --- | --- | --- |
 | **[NodeWarden](templates/nodewarden/README.md)** | A self-hosted, Bitwarden-compatible password manager | Available to try · Maintainer deployment verified | [![Deploy NodeWarden to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/nodewarden) |
-| **[OpenConnector](templates/open-connector/README.md)** | A self-hosted authentication gateway connecting AI agents to third-party services; source-available license | Experimental · v1.10.1 build validated; live verification pending | [![Deploy OpenConnector to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/open-connector) |
+| **[OpenConnector](templates/open-connector/README.md)** | A self-hosted authentication gateway connecting AI agents to third-party services; source-available license | Experimental · v1.11.0 build validated; live verification pending | [![Deploy OpenConnector to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/open-connector) |
 
 <details>
 <summary>Before deploying: resources, required secrets, and known limitations</summary>
@@ -57,7 +57,7 @@ There are currently **2 templates**. Both are community adaptations, not officia
 | NodeWarden | Workers, D1, R2, Durable Objects | `JWT_SECRET`: a cryptographically secure random value of at least 32 characters | [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden) · [Pinned version](templates/nodewarden/UPSTREAM.md) |
 | OpenConnector | Workers, D1, R2 | `OOMOL_CONNECT_ADMIN_TOKEN`, `OOMOL_CONNECT_ENCRYPTION_KEY`: separately generated, long random values | [oomol-lab/open-connector](https://github.com/oomol-lab/open-connector) · [Pinned version](templates/open-connector/UPSTREAM.md) |
 
-OpenConnector is pinned to **v1.10.1**, with the reviewed Cloudflare optimizations from `LJAYi/open-connector-cloudflare`. The archive compatibility issue is fixed without extracting symbolic links. Build and regression checks pass; a fresh deployment and Bot update are still being verified. This release uses the [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **not unmodified Apache-2.0**, and restricts third-party hosted/managed connector services without OOMOL authorization. This template is for deployment in your own account, not a FlarePort-hosted connector service. It also uses one application Cron slot, separate from the Bot scheduler. Existing deployment repositories require a reviewed migration to adapter 0.1.7.
+OpenConnector is pinned to **v1.11.0**, with the reviewed Cloudflare optimizations from `LJAYi/open-connector-cloudflare`. The archive compatibility issue is fixed without extracting symbolic links. Build and regression checks pass; a fresh deployment and Bot update are still being verified. This release uses the [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **not unmodified Apache-2.0**, and restricts third-party hosted/managed connector services without OOMOL authorization. This template is for deployment in your own account, not a FlarePort-hosted connector service. It also uses one application Cron slot, separate from the Bot scheduler. Existing deployment repositories require a reviewed migration to adapter 0.1.8.
 
 Status checked on 2026-11-25. Maintainer deployment verification is not a full security audit and does not guarantee that every account, configuration, or future version will work without issues.
 
@@ -111,7 +111,7 @@ The maintainer can choose [Cloudflare Cron, GitHub Actions Cron, or manual trigg
 - [x] Pinned upstream commits, archive hash verification, template tests, and build-validation workflows.
 - [x] Upstream version discovery and manually reviewed PRs for public templates.
 - [x] Core Bot capabilities for update PRs, validation gates, rollout observations, and selectable reconciliation sources.
-- [x] Adapt OpenConnector v1.10.1 with reviewed Cloudflare optimizations and explicit license notices.
+- [x] Adapt OpenConnector v1.11.0 with reviewed Cloudflare optimizations and explicit license notices.
 - [ ] Open self-service Bot installation, repository registration, and update-policy configuration to third parties.
 - [ ] Verify a new user's complete journey from first deployment to first update.
 

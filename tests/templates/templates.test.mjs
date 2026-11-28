@@ -142,6 +142,14 @@ for (const id of ids) {
     assert.match(workflow, /actions\/download-artifact@[0-9a-f]{40}/);
     assert.ok(workflow.indexOf("Seal candidate") < workflow.indexOf("build untrusted pinned upstream"));
     assert.ok(workflow.indexOf("propose:") < workflow.indexOf("GITHUB_TOKEN:"));
+    if (id === "open-connector") {
+      const commands = ["prepare:upstream", "patch:upstream", "install:upstream", "build:upstream"];
+      const positions = commands.map(command => workflow.indexOf(`npm run ${command} --prefix .flareport-update/candidate`));
+      assert.ok(positions.every(position => position >= 0));
+      assert.deepEqual(positions, [...positions].sort((a, b) => a - b), "candidate validation must apply the overlay before installing or building");
+      assert.match(workflow, /run: npm run validate:cloudflare/);
+      assert.doesNotMatch(workflow, /wrangler@4\.114\.0/);
+    }
     assert.doesNotMatch(workflow, /pull_request(?:_target)?:/);
     assert.match(validationWorkflow, /pull_request:/);
     assert.match(validationWorkflow, /contents: read/);

@@ -4,7 +4,7 @@
 
 This standalone directory is the Cloudflare Deploy Button root for OpenConnector. It intentionally contains no copy of the upstream source: the build downloads the exact commit in `upstream.lock.json`, verifies the archive SHA-256, extracts it under ignored `.flareport/upstream`, builds it, and deploys from there.
 
-> **License:** the pinned v1.10.1 release uses the [OpenConnector License](licenses/open-connector/LICENSE.txt), not unmodified Apache-2.0. It includes restrictions on providing hosted or managed connector services to third parties. Review the [upstream attribution and notices](UPSTREAM.md) before deploying. FlarePort's original tooling remains MIT.
+> **License:** the pinned v1.11.0 release uses the [OpenConnector License](licenses/open-connector/LICENSE.txt), not unmodified Apache-2.0. It includes restrictions on providing hosted or managed connector services to third parties. Review the [upstream attribution and notices](UPSTREAM.md) before deploying. FlarePort's original tooling remains MIT.
 
 ## Build contract
 
@@ -35,6 +35,10 @@ The app's `* * * * *` Cron handles OpenConnector cleanup and trigger maintenance
 Choose one scheduled updater per deployment: the FlarePort Bot **or** the repository Actions fallback described below. Do not run the old `Sync latest upstream release` direct-to-main workflow alongside either updater. Bot installation and repository registration are separate from initial deployment; public self-service Bot onboarding is not yet available.
 
 Adapter 0.1.7 changes build scripts and configuration as well as the upstream version. Existing 0.1.6 or full-source `open-connector-cloudflare` repositories need a reviewed migration; the Bot's version-only releases deliberately refuse to change that wiring. Start with a separate test deployment and keep the old service untouched until migration is verified.
+
+Adapter 0.1.8 rebases the catalog overlay onto upstream v1.11.0's Worker factory. Default deployments retain the precomputed metadata and lazy schema optimization; custom-provider Workers use upstream's catalog loader to preserve custom schemas and execution metadata. The expanded regression command also prevents the version-only Bot from upgrading a 0.1.7 repository without this new overlay. Migrate the complete managed template tree in a reviewed PR, preserving Worker/D1/R2 identities and secrets. Separately review/install `.github/workflows/flareport-update.yml`: workflows are user-owned, and the fallback updater must apply `patch:upstream` before installing/building and run `validate:cloudflare` afterward.
+
+Before upgrading from v1.10.1, review the [v1.11.0 migration notes](https://github.com/oomol-lab/open-connector/releases/tag/v1.11.0): `remove_bg` moves to Leonardo.Ai, SellerSprite moves to V2, and `ossinsight` is removed. Passing a build does not validate existing connections, application data migrations, or live Worker behavior.
 
 The copied repository includes a weekly/manual updater. Its read-only job resolves FlarePort's configured branch to a full commit, seals the candidate as a hashed artifact, and then builds the untrusted upstream without credentials. A separate job receives the write token, starts from a clean checkout with persisted Git credentials disabled, verifies the sealed hash, and creates the branch and PR through GitHub's API. It never runs candidate or upstream code.
 

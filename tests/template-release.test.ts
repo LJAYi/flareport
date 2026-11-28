@@ -85,6 +85,16 @@ test("version patch preserves local policy and package settings; mismatches and 
   assert.throws(() => versionFilesForRepository(f.artifact, { ...f.metadata, adapter: { id: "wrong", version: "0.1.0" } }, f.pkg));
 });
 
+test("OpenConnector's rebased overlay cannot ship to a 0.1.7 deployment as a version-only update", async () => {
+  const artifact = await prepareTemplateRelease(root, "open-connector");
+  const metadata = JSON.parse(artifact.files.find(file => file.path === "flareport.json")!.content);
+  const pkg = JSON.parse(artifact.files.find(file => file.path === "package.json")!.content);
+  metadata.adapter.version = pkg.version = "0.1.7";
+  metadata.upstream.commit = "d3ecfdd8bed43ee83f04bf04ec69fb50e25ddc62";
+  pkg.scripts["test:upstream"] = "npm test --prefix .flareport/upstream -- scripts/copy-catalog-assets.test.ts src/server/cloudflare/bundled-catalog.test.ts src/server/cloudflare.test.ts";
+  assert.throws(() => versionFilesForRepository(artifact, metadata, pkg), /Adapter wiring changed \(scripts\); manual migration required/);
+});
+
 test("publisher authentication is separate, retries preserve a pause, and unsafe/stale releases cannot activate", async () => {
   const f = await fixture();
   await assert.rejects(publishTemplateRelease(f.artifact, "https://bot.test", env.ADMIN_TOKEN, f.fetcher), /401/);

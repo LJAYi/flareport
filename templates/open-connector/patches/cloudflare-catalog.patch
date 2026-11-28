@@ -1,5 +1,5 @@
 diff --git a/.gitignore b/.gitignore
-index db68c779..06c45a42 100644
+index db68c77..06c45a4 100644
 --- a/.gitignore
 +++ b/.gitignore
 @@ -7,6 +7,7 @@ coverage/
@@ -11,7 +11,7 @@ index db68c779..06c45a42 100644
  .env.*
  !.env.example
 diff --git a/scripts/copy-catalog-assets.test.ts b/scripts/copy-catalog-assets.test.ts
-index 70fa4b3d..f9c44180 100644
+index 70fa4b3..f9c4418 100644
 --- a/scripts/copy-catalog-assets.test.ts
 +++ b/scripts/copy-catalog-assets.test.ts
 @@ -36,7 +36,7 @@ describe("copyCatalogAssets", () => {
@@ -43,7 +43,7 @@ index 70fa4b3d..f9c44180 100644
  
    // The index shape and the `apps-NNNN.json` naming are declared once here and once in the worker
 diff --git a/scripts/copy-catalog-assets.ts b/scripts/copy-catalog-assets.ts
-index cbd4ad89..418ab2af 100644
+index cbd4ad8..418ab2a 100644
 --- a/scripts/copy-catalog-assets.ts
 +++ b/scripts/copy-catalog-assets.ts
 @@ -42,6 +42,7 @@ export async function copyCatalogAssets(options: CopyCatalogAssetsOptions): Prom
@@ -63,7 +63,7 @@ index cbd4ad89..418ab2af 100644
      ...chunks.map((chunk, index) => writeFile(join(options.targetDir, chunkNames[index]!), chunk)),
    ]);
 diff --git a/scripts/ensure-generated.ts b/scripts/ensure-generated.ts
-index c39872b5..6d86423f 100644
+index c39872b..6d86423 100644
 --- a/scripts/ensure-generated.ts
 +++ b/scripts/ensure-generated.ts
 @@ -8,6 +8,7 @@ const generatedPaths = [
@@ -84,7 +84,7 @@ index c39872b5..6d86423f 100644
  } else if (generatedFilesPresent.some((present) => !present)) {
    runNodeScript("scripts/generate-provider-registry.ts");
 diff --git a/scripts/generate-catalog.ts b/scripts/generate-catalog.ts
-index 96263fd6..db8ac8c9 100644
+index 96263fd..db8ac8c 100644
 --- a/scripts/generate-catalog.ts
 +++ b/scripts/generate-catalog.ts
 @@ -21,6 +21,14 @@ await generateProviderRegistries(providerSources);
@@ -103,10 +103,10 @@ index 96263fd6..db8ac8c9 100644
  await mkdir(catalogRootDir, { recursive: true });
  
 diff --git a/src/server/cloudflare.test.ts b/src/server/cloudflare.test.ts
-index fdb7a005..3e3a33a3 100644
+index e82dc27..36595ff 100644
 --- a/src/server/cloudflare.test.ts
 +++ b/src/server/cloudflare.test.ts
-@@ -17,6 +17,11 @@ import { createWorkerSecretCodec } from "./secrets/worker-secret-codec.ts";
+@@ -20,6 +20,11 @@ import { createWorkerSecretCodec } from "./secrets/worker-secret-codec.ts";
  import { D1RuntimeDatabase } from "./storage/d1/runtime-store.ts";
  import { SqliteD1Database } from "./storage/d1/test-database.ts";
  
@@ -118,47 +118,85 @@ index fdb7a005..3e3a33a3 100644
  const provider = {
    service: "example",
    displayName: "Example",
+@@ -397,6 +402,29 @@ describe("cloudflare worker custom providers", () => {
+     }
+   });
+ 
++  it("isolates custom catalogs between worker factories sharing the same origin and bindings", async () => {
++    vi.spyOn(console, "info").mockImplementation(() => {});
++    const binding = new SqliteD1Database();
++    const env = { ...createEnv(), DB: binding, OOMOL_CONNECT_RUNTIME_TOKEN: "host-token" };
++    const customized = createCloudflareWorker({ customProviders: [customGreet] });
++    const plain = createCloudflareWorker();
++    const request = () =>
++      new Request("https://isolated-host.example.com/v1/actions/customgreet.greet", {
++        method: "POST",
++        headers: { "authorization": "Bearer host-token", "content-type": "application/json" },
++        body: JSON.stringify({ input: { name: "Ada" } }),
++      });
++    try {
++      const response = await customized.fetch(request(), env, createExecutionContext());
++      expect(response.status).toBe(200);
++      expect((await response.json()).data).toEqual({ greeting: "Hello, Ada!" });
++      expect((await plain.fetch(request(), env, createExecutionContext())).status).toBeGreaterThanOrEqual(400);
++      expect((await customized.fetch(request(), env, createExecutionContext())).status).toBe(200);
++    } finally {
++      binding.close();
++    }
++  });
++
+   it("rejects a custom provider that shadows a bundled service or repeats another", () => {
+     const shadow: CustomProvider = {
+       ...customGreet,
 diff --git a/src/server/cloudflare.ts b/src/server/cloudflare.ts
-index e196e063..cd486fbe 100644
+index 288500a..c89d4d3 100644
 --- a/src/server/cloudflare.ts
 +++ b/src/server/cloudflare.ts
-@@ -15,7 +15,8 @@ import { executorModules } from "../providers/registry.cloudflare.generated.ts";
+@@ -16,7 +16,9 @@ import { excludedServices, executorModules } from "../providers/registry.cloudfl
  import { SaasCleanupService } from "../saas/saas-cleanup-service.ts";
  import { isConsoleShellPath } from "./api/console-paths.ts";
  import { DEFAULT_OAUTH_CLOSE_DELAY_SECONDS, parseOAuthResultOrigins } from "./api/oauth-completion-page.ts";
--import { loadCatalogFromAssets } from "./cloudflare/catalog-assets.ts";
 +import { withCatalogAssetScope } from "./cloudflare/bundled-catalog.ts";
+ import { loadCatalogFromAssets } from "./cloudflare/catalog-assets.ts";
 +import { bindStartupCatalog } from "./cloudflare/catalog-startup.ts";
  import { readNonNegativeInteger, readPositiveInteger, resolvePublicOrigin } from "./cloudflare/cloudflare-env.ts";
  import { createConnectApp } from "./connect-app.ts";
  import { preloadOptionalServerModules } from "./connect-server.ts";
-@@ -83,6 +84,10 @@ export default {
- };
+@@ -66,6 +68,10 @@ export function createCloudflareWorker(options: CloudflareWorkerOptions = {}): C
+   const mcpOAuthCache = new PromiseCache<McpOAuthHandler>();
  
- async function fetchRuntime(request: Request, env: CloudflareEnv): Promise<Response> {
-+  return withCatalogAssetScope(() => fetchRuntimeInScope(request, env));
-+}
+   async function fetchRuntime(request: Request, env: CloudflareEnv): Promise<Response> {
++    return withCatalogAssetScope(() => fetchRuntimeInScope(request, env));
++  }
 +
-+async function fetchRuntimeInScope(request: Request, env: CloudflareEnv): Promise<Response> {
-   const publicOrigin = resolvePublicOrigin(request, env);
-   const { app } = await appCache.get(createCacheKey(env, publicOrigin), () => createCloudflareApp(env, publicOrigin));
-   const response = await app.fetch(request, env);
-@@ -192,11 +197,7 @@ function writeWorkerLog(level: "error" | "info" | "warn"): (fields: unknown, mes
- function loadCatalogOnce(assets: AssetsBinding): Promise<CatalogStore> {
-   // The catalog depends only on the assets binding, which is fixed for the isolate, so one slot
-   // under a constant key covers every request.
--  return catalogCache.get("", () =>
--    loadCatalogFromAssets(assets, {
--      executableServices: Object.keys(executorModules),
--    }),
--  );
-+  return catalogCache.get("", async () => bindStartupCatalog(assets));
- }
++  async function fetchRuntimeInScope(request: Request, env: CloudflareEnv): Promise<Response> {
+     const publicOrigin = resolvePublicOrigin(request, env);
+     const { app } = await appCache.get(createCacheKey(env, publicOrigin), () => createCloudflareApp(env, publicOrigin));
+     const response = await app.fetch(request, env);
+@@ -158,11 +164,15 @@ export function createCloudflareWorker(options: CloudflareWorkerOptions = {}): C
+   function loadCatalogOnce(assets: AssetsBinding): Promise<CatalogStore> {
+     // The catalog depends only on the assets binding, which is fixed for the isolate, so one slot
+     // under a constant key covers every request.
+-    return catalogCache.get("", () =>
+-      loadCatalogFromAssets(assets, {
+-        executableServices: Object.keys(modules),
+-        customProviders: customProviders.map((provider) => provider.definition),
+-      }),
++    // Keep host-supplied schemas and execution metadata on the upstream catalog path.
++    // The default deployment uses the precomputed, schema-lazy catalog instead.
++    return catalogCache.get("", async () =>
++      customProviders.length
++        ? loadCatalogFromAssets(assets, {
++            executableServices: Object.keys(modules),
++            customProviders: customProviders.map((provider) => provider.definition),
++          })
++        : bindStartupCatalog(assets),
+     );
+   }
  
- function createSecretCodec(encryptionKey: string | undefined): Promise<ISecretCodec> {
 diff --git a/src/server/cloudflare/bundled-catalog.test.ts b/src/server/cloudflare/bundled-catalog.test.ts
 new file mode 100644
-index 00000000..852b99c5
+index 0000000..852b99c
 --- /dev/null
 +++ b/src/server/cloudflare/bundled-catalog.test.ts
 @@ -0,0 +1,91 @@
@@ -255,7 +293,7 @@ index 00000000..852b99c5
 +});
 diff --git a/src/server/cloudflare/bundled-catalog.ts b/src/server/cloudflare/bundled-catalog.ts
 new file mode 100644
-index 00000000..55836bf3
+index 0000000..55836bf
 --- /dev/null
 +++ b/src/server/cloudflare/bundled-catalog.ts
 @@ -0,0 +1,61 @@
@@ -321,7 +359,7 @@ index 00000000..55836bf3
 +  };
 +}
 diff --git a/src/server/cloudflare/catalog-assets.ts b/src/server/cloudflare/catalog-assets.ts
-index 7d379a43..61b92408 100644
+index 1dbf624..b62eb8d 100644
 --- a/src/server/cloudflare/catalog-assets.ts
 +++ b/src/server/cloudflare/catalog-assets.ts
 @@ -92,7 +92,7 @@ function requireProviderArray(value: unknown, path: string): ProviderDefinition[
@@ -335,7 +373,7 @@ index 7d379a43..61b92408 100644
      throw assetRequestError(path, "returned 404");
 diff --git a/src/server/cloudflare/catalog-startup.ts b/src/server/cloudflare/catalog-startup.ts
 new file mode 100644
-index 00000000..c9da7865
+index 0000000..c9da786
 --- /dev/null
 +++ b/src/server/cloudflare/catalog-startup.ts
 @@ -0,0 +1,7 @@

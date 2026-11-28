@@ -47,7 +47,7 @@ Actualmente hay **2 plantillas**. Ambas son adaptaciones de la comunidad, sin re
 | Plantilla | Finalidad | Estado | Desplegar |
 | --- | --- | --- | --- |
 | **[NodeWarden](templates/nodewarden/README.md)** | Gestor de contraseñas autoalojado compatible con Bitwarden | Disponible para probar · Despliegue verificado por el mantenedor | [![Desplegar NodeWarden en Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/nodewarden) |
-| **[OpenConnector](templates/open-connector/README.md)** | Pasarela de autenticación autoalojada para agentes de IA y servicios de terceros; licencia de código disponible | Experimental · Compilación v1.10.1 validada; verificación en vivo pendiente | [![Desplegar OpenConnector en Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/open-connector) |
+| **[OpenConnector](templates/open-connector/README.md)** | Pasarela de autenticación autoalojada para agentes de IA y servicios de terceros; licencia de código disponible | Experimental · Compilación v1.11.0 validada; verificación en vivo pendiente | [![Desplegar OpenConnector en Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/LJAYi/flareport/tree/main/templates/open-connector) |
 
 <details>
 <summary>Antes de desplegar: recursos, secretos obligatorios y limitaciones conocidas</summary>
@@ -57,7 +57,7 @@ Actualmente hay **2 plantillas**. Ambas son adaptaciones de la comunidad, sin re
 | NodeWarden | Workers, D1, R2, Durable Objects | `JWT_SECRET`: valor aleatorio criptográficamente seguro de al menos 32 caracteres | [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden) · [Versión fijada](templates/nodewarden/UPSTREAM.md) |
 | OpenConnector | Workers, D1, R2 | `OOMOL_CONNECT_ADMIN_TOKEN`, `OOMOL_CONNECT_ENCRYPTION_KEY`: valores aleatorios largos generados por separado | [oomol-lab/open-connector](https://github.com/oomol-lab/open-connector) · [Versión fijada](templates/open-connector/UPSTREAM.md) |
 
-OpenConnector está fijado en **v1.10.1**, con las optimizaciones de Cloudflare revisadas de `LJAYi/open-connector-cloudflare`. La incompatibilidad del archivo se corrigió sin extraer enlaces simbólicos. Las comprobaciones de compilación y regresión pasan; el despliegue nuevo y la actualización del Bot siguen en verificación. Esta versión usa la [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **no Apache-2.0 sin modificaciones**, y restringe los servicios de conectores alojados o gestionados para terceros sin autorización de OOMOL. La plantilla es para desplegar en tu propia cuenta, no un servicio de conectores alojado por FlarePort. La aplicación necesita su propio cupo Cron, separado del programador del Bot. Los repositorios existentes requieren una migración revisada al adaptador 0.1.7.
+OpenConnector está fijado en **v1.11.0**, con las optimizaciones de Cloudflare revisadas de `LJAYi/open-connector-cloudflare`. La incompatibilidad del archivo se corrigió sin extraer enlaces simbólicos. Las comprobaciones de compilación y regresión pasan; el despliegue nuevo y la actualización del Bot siguen en verificación. Esta versión usa la [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **no Apache-2.0 sin modificaciones**, y restringe los servicios de conectores alojados o gestionados para terceros sin autorización de OOMOL. La plantilla es para desplegar en tu propia cuenta, no un servicio de conectores alojado por FlarePort. La aplicación necesita su propio cupo Cron, separado del programador del Bot. Los repositorios existentes requieren una migración revisada al adaptador 0.1.8.
 
 Estado comprobado el 2026-11-25. La verificación del despliegue por parte del mantenedor no equivale a una auditoría de seguridad completa ni garantiza que todas las cuentas, configuraciones o versiones futuras funcionen sin problemas.
 
@@ -111,7 +111,7 @@ El mantenedor puede elegir [Cloudflare Cron, GitHub Actions Cron o la ejecución
 - [x] Commits originales fijados, verificación de hashes de archivos, pruebas de plantillas y flujos de validación de compilaciones.
 - [x] Detección de versiones originales y PR revisados manualmente para las plantillas públicas.
 - [x] Funciones centrales del Bot para PR de actualización, requisitos de validación, observaciones de despliegue y fuentes seleccionables de comprobaciones periódicas.
-- [x] Adaptar OpenConnector v1.10.1 con optimizaciones de Cloudflare revisadas y avisos de licencia explícitos.
+- [x] Adaptar OpenConnector v1.11.0 con optimizaciones de Cloudflare revisadas y avisos de licencia explícitos.
 - [ ] Abrir a terceros la instalación del Bot, el registro de repositorios y la configuración de políticas de actualización sin asistencia del mantenedor.
 - [ ] Verificar el recorrido completo de un usuario nuevo, desde el primer despliegue hasta la primera actualización.
 
