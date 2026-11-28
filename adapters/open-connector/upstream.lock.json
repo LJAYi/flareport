@@ -3,14 +3,14 @@
   "schemaVersion": 1,
   "adapter": {
     "id": "open-connector",
-    "version": "0.1.7"
+    "version": "0.1.8"
   },
   "upstream": {
     "repository": "oomol-lab/open-connector",
-    "release": "v1.10.1",
-    "commit": "d3ecfdd8bed43ee83f04bf04ec69fb50e25ddc62",
-    "archiveUrl": "https://github.com/oomol-lab/open-connector/archive/d3ecfdd8bed43ee83f04bf04ec69fb50e25ddc62.tar.gz",
-    "archiveSha256": "76f1b8a9624172dd18ca8a767af3c26109459cff2f799a48bb0bda96346f0be2"
+    "release": "v1.11.0",
+    "commit": "3d673b103d5c14b4ade6b8fc4802fcbdafe62091",
+    "archiveUrl": "https://github.com/oomol-lab/open-connector/archive/3d673b103d5c14b4ade6b8fc4802fcbdafe62091.tar.gz",
+    "archiveSha256": "f5888a9e1812d4808a6b052b50cd24daff6d34cb8177fa54e608f127972cc741"
   },
-  "generatedAt": "2026-11-20T05:48:08Z"
+  "generatedAt": "2026-11-27T05:25:23Z"
 }

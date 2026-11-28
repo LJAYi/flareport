@@ -46,12 +46,13 @@ jobs:
         if: steps.stage.outputs.update_available == 'true'
         run: |
           npm run prepare:upstream --prefix .flareport-update/candidate
+          npm run patch:upstream --prefix .flareport-update/candidate
           npm run install:upstream --prefix .flareport-update/candidate
           npm run build:upstream --prefix .flareport-update/candidate
       - name: Wrangler dry-run without write credentials
         if: steps.stage.outputs.update_available == 'true'
         working-directory: .flareport-update/candidate
-        run: npx --yes wrangler@4.114.0 deploy --dry-run --outdir=.wrangler-dry-run
+        run: npm run validate:cloudflare
 
   propose:
     name: Propose update PR
