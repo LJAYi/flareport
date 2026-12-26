@@ -1,6 +1,6 @@
 {
-  "name": "flareport-open-connector-template",
-  "version": "0.1.10",
+  "name": "flareport-open-connector",
+  "version": "0.1.11",
   "private": true,
   "type": "module",
   "engines": {

@@ -22,9 +22,9 @@ The default is native Cloudflare Cron. To share an account-local scheduler, foll
 
 Cloudflare asks for `OOMOL_CONNECT_ADMIN_TOKEN` and `OOMOL_CONNECT_ENCRYPTION_KEY`. Their real values belong in Cloudflare Secrets, never in Git. D1 and R2 are provisioned from `wrangler.jsonc`; dashboard variables are retained across deployments through `keep_vars`.
 
-The Worker, D1 database and R2 bucket all default to `flareport-open-connector`. For a new instance, choose new storage in the Deploy Button form and change any names already in use. For a CLI deployment, create or explicitly select the named R2 bucket before deploying.
+Use `flareport-open-connector` for the GitHub repository. The Worker, D1 database and R2 bucket default to `open-connector`, with URL `open-connector.<your-subdomain>.workers.dev`. If Cloudflare offers just one project name, [create the repository separately](https://github.com/LJAYi/flareport/blob/main/docs/deployment-names.md). For a new instance, choose new storage and change any names already in use. For a CLI deployment, create or explicitly select the named R2 bucket before deploying.
 
-Canary may live on a `canary` branch in the same repository, but should use its own Worker, D1 database, R2 bucket and secrets, for example `flareport-open-connector-canary`. A branch alone does not isolate storage: never bind Canary to production storage. This template does not yet initialize a Canary branch/environment automatically.
+Canary may live on a `canary` branch in the same repository, but should use its own Worker, D1 database, R2 bucket and secrets, for example `open-connector-canary`. A branch alone does not isolate storage: never bind Canary to production storage. This template does not yet initialize a Canary branch/environment automatically.
 
 The included updater preserves an existing Worker name and D1/R2 resource identities when applying template defaults. When migrating a deployment with an older updater, review or update that script first and inspect the proposed Wrangler configuration before merging; older scripts may not preserve the Worker name.
 

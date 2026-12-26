@@ -40,8 +40,8 @@ Merge these fields into your private Wrangler config, keeping existing settings,
     ]
   },
   "services": [
-    { "binding": "FP_JOB_CONNECT", "service": "flareport-open-connector", "entrypoint": "FlarePortMaintenance" },
-    { "binding": "FP_JOB_VAULT", "service": "flareport-nodewarden", "entrypoint": "FlarePortMaintenance" }
+    { "binding": "FP_JOB_CONNECT", "service": "open-connector", "entrypoint": "FlarePortMaintenance" },
+    { "binding": "FP_JOB_VAULT", "service": "nodewarden", "entrypoint": "FlarePortMaintenance" }
   ]
 }
 ```

@@ -1,6 +1,6 @@
 {
-  "name": "flareport-nodewarden-template",
-  "version": "0.1.9",
+  "name": "flareport-nodewarden",
+  "version": "0.1.10",
   "private": true,
   "type": "module",
   "engines": {
