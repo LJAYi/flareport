@@ -91,6 +91,7 @@ const wranglerIdentityFields = {
 
 export function mergeWranglerResourceIdentity(current, candidate) {
   const merged = structuredClone(candidate);
+  if (Object.hasOwn(current, "name")) merged.name = current.name;
   for (const [collection, fields] of Object.entries(wranglerIdentityFields)) {
     if (!Array.isArray(merged[collection]) || !Array.isArray(current[collection])) continue;
     for (const binding of merged[collection]) {

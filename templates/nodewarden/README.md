@@ -14,6 +14,8 @@ This standalone directory is the Cloudflare Deploy Button root for NodeWarden. I
 
 ## User-owned configuration
 
+New deployments default to the Worker `flareport-nodewarden`, D1 database `flareport-nodewarden-db` and R2 bucket `flareport-nodewarden-attachments`. Choose unique names for a separate vault. When upgrading an existing deployment with an older updater, check that the proposed `wrangler.jsonc` keeps your Worker name and storage bindings before merging.
+
 Cloudflare asks for `JWT_SECRET`; its real value belongs in Cloudflare Secrets, never in Git. D1, R2, and both Durable Objects are provisioned from `wrangler.jsonc`. Dashboard variables are retained across deployments through `keep_vars`.
 
 The copied repository includes a weekly/manual updater. Its read-only job resolves FlarePort's configured branch to a full commit, seals the candidate as a hashed artifact, and then builds the untrusted upstream without credentials. A separate job receives the write token, starts from a clean checkout with persisted Git credentials disabled, verifies the sealed hash, and creates the branch and PR through GitHub's API. It never runs candidate or upstream code.

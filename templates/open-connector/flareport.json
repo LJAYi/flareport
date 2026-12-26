@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "adapter": {
     "id": "open-connector",
-    "version": "0.1.7"
+    "version": "0.1.9"
   },
   "upstream": {
     "repository": "oomol-lab/open-connector",
-    "release": "v1.10.1",
-    "commit": "d3ecfdd8bed43ee83f04bf04ec69fb50e25ddc62",
-    "archiveSha256": "76f1b8a9624172dd18ca8a767af3c26109459cff2f799a48bb0bda96346f0be2"
+    "release": "v1.13.0",
+    "commit": "2427a2bbaef6a1bb9d283dd15c9ae5278934c381",
+    "archiveSha256": "5a07f50d459da0e6c052f1dde5c6c22c79ee9e2b1d6b2ded77852b4f3f4c8f48"
   },
   "management": {
     "mode": "github-actions",
