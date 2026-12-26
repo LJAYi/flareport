@@ -4,11 +4,11 @@
   "id": "open-connector",
   "name": "OpenConnector",
   "description": "Unofficial Cloudflare deployment adapter for oomol-lab/open-connector.",
-  "adapterVersion": "0.1.8",
+  "adapterVersion": "0.1.9",
   "upstream": {
     "repository": "oomol-lab/open-connector",
-    "release": "v1.11.0",
-    "commit": "3d673b103d5c14b4ade6b8fc4802fcbdafe62091",
+    "release": "v1.13.0",
+    "commit": "2427a2bbaef6a1bb9d283dd15c9ae5278934c381",
     "license": "LicenseRef-OpenConnector"
   },
   "cloudflare": {
