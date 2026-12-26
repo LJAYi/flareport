@@ -68,7 +68,7 @@ Estado comprobado el 2026-11-25. La verificación del despliegue por parte del m
 **Prepara una cuenta de GitHub y otra de Cloudflare y, a continuación:**
 
 1. **Elige una plantilla.** Lee su guía, comprueba que los servicios necesarios estén habilitados y pulsa **Deploy to Cloudflare**.
-2. **Crea tu repositorio de despliegue.** Sigue el asistente de Cloudflare para conectar GitHub y dar un nombre a tu repositorio, por ejemplo `my-nodewarden`. El asistente copia la plantilla seleccionada; no necesitas hacer dos forks.
+2. **Elige los nombres.** Solo el repositorio de GitHub lleva el prefijo, por ejemplo `flareport-open-connector`. El Worker, D1 y R2 se llaman por defecto `open-connector`, con la dirección `open-connector.<tu-subdominio>.workers.dev`. Si el formulario solo muestra **Nombre del proyecto**, puede usarlo para el repositorio y el Worker. Para separarlos, [inicializa primero el repositorio](docs/deployment-names.md) con `npm run init:repo -- open-connector` y después conecta Cloudflare.
 3. **Configura y despliega.** Introduce los secretos aleatorios en Cloudflare Secrets y revisa la configuración de recursos y compilación. La compilación descarga y verifica el código fuente fijado del proyecto original.
 4. **Abre tu servicio.** Cuando termine la compilación, visita la dirección proporcionada por Cloudflare y sigue la documentación del proyecto original para completar la configuración. Añade un dominio propio si lo necesitas.
 

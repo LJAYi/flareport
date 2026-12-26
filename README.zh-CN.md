@@ -68,7 +68,7 @@ OpenConnector 已锁定 **v1.13.0**，复用 `LJAYi/open-connector-cloudflare` �
 **准备一个 GitHub 账号和一个 Cloudflare 账号，然后：**
 
 1. **选模板。** 阅读对应模板说明，确认所需服务已开通，再点击 **Deploy to Cloudflare**。
-2. **创建部署仓库。** 按 Cloudflare 向导连接 GitHub，为自己的仓库命名，例如 `my-nodewarden`。向导复制所选模板，不需要双 Fork。
+2. **选择名称。** 仅 GitHub 仓库加 `flareport-` 前缀，例如 `flareport-open-connector`。Worker、D1 和 R2 默认都叫 `open-connector`，默认地址是 `open-connector.<你的子域>.workers.dev`。如果向导只有一个「项目名称」，它可能同时用于仓库和 Worker；需要分开命名时，请先用 [独立仓库初始化](docs/deployment-names.md)（`npm run init:repo -- open-connector`）再连接 Cloudflare。
 3. **填写配置并部署。** 将随机密钥填入 Cloudflare Secrets，确认资源与构建配置。构建会获取并校验锁定的上游源码。
 4. **打开自己的服务。** 等待构建完成，访问 Cloudflare 提供的地址，按上游文档完成初始化；需要时再绑定域名。
 

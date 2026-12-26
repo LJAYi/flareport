@@ -64,27 +64,27 @@ test("fails closed on branch squatting or collaborator commits", () => {
 
 test("preserves user-owned Cloudflare resource identities across template updates", () => {
   const current = {
-    name: "my-open-connector",
-    d1_databases: [{ binding: "DB", database_name: "user-db", database_id: "user-d1-id" }],
-    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "user-bucket" }],
+    name: "flareport-open-connector",
+    d1_databases: [{ binding: "DB", database_name: "flareport-open-connector", database_id: "user-d1-id" }],
+    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "flareport-open-connector" }],
   };
   const candidate = {
-    name: "flareport-open-connector",
-    d1_databases: [{ binding: "DB", database_name: "catalog-db", migrations_dir: "migrations" }],
-    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "catalog-bucket" }],
+    name: "open-connector",
+    d1_databases: [{ binding: "DB", database_name: "open-connector", migrations_dir: "migrations" }],
+    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "open-connector" }],
   };
   assert.deepEqual(mergeWranglerResourceIdentity(current, candidate), {
-    name: "my-open-connector",
-    d1_databases: [{ binding: "DB", database_name: "user-db", database_id: "user-d1-id", migrations_dir: "migrations" }],
-    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "user-bucket" }],
+    name: "flareport-open-connector",
+    d1_databases: [{ binding: "DB", database_name: "flareport-open-connector", database_id: "user-d1-id", migrations_dir: "migrations" }],
+    r2_buckets: [{ binding: "TRANSIT_FILES", bucket_name: "flareport-open-connector" }],
   });
   assert.equal(candidate.d1_databases[0].database_id, undefined, "candidate input must not be mutated");
-  assert.equal(candidate.name, "flareport-open-connector", "candidate Worker name must not be mutated");
-  assert.equal(current.name, "my-open-connector");
+  assert.equal(candidate.name, "open-connector", "candidate Worker name must not be mutated");
+  assert.equal(current.name, "flareport-open-connector");
 });
 
 test("uses the template Worker name only when the local configuration has none", () => {
-  assert.equal(mergeWranglerResourceIdentity({}, { name: "flareport-open-connector" }).name, "flareport-open-connector");
+  assert.equal(mergeWranglerResourceIdentity({}, { name: "open-connector" }).name, "open-connector");
 });
 
 test("schedule modes survive updates and never combine native and shared scheduling", () => {

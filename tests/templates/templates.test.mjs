@@ -9,7 +9,8 @@ import { readLock, readManifest, validateLock } from "../../packages/adapter-cor
 const repositoryRoot = resolve(import.meta.dirname, "../..");
 const templateRoot = resolve(repositoryRoot, "templates");
 const adapterRoot = resolve(repositoryRoot, "adapters");
-const ids = ["nodewarden", "open-connector"];
+const ids = (await readdir(adapterRoot, { withFileTypes: true }))
+  .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 
 const officialActionPins = {
@@ -40,7 +41,7 @@ test("official actions use the reviewed Node 24-capable immutable releases", asy
   assert.ok(references >= 10, "expected all central and template workflow action references");
 });
 
-test("the catalog has exactly the two MVP templates", async () => {
+test("each adapter has a standalone template and vice versa", async () => {
   const directories = (await readdir(templateRoot, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
@@ -147,19 +148,19 @@ for (const id of ids) {
     assert.match(worker, /export class FlarePortMaintenance extends WorkerEntrypoint/);
     for (const path of ["worker.mjs", "scripts/schedule.mjs"]) assert.ok(metadata.managedFiles.includes(path));
     assert.equal(wrangler.keep_vars, true);
-    const projectName = `flareport-${id}`;
-    assert.equal(wrangler.name, projectName);
+    assert.equal(packageJson.name, `flareport-${id}`);
+    assert.equal(packageJson.version, adapter.adapterVersion);
+    assert.equal(wrangler.name, id);
     for (const { name, type, resourceName } of adapter.cloudflare.bindings) {
       if (type !== "d1" && type !== "r2") continue;
-      const expected = id === "nodewarden" ? `${projectName}-${name.toLowerCase()}` : projectName;
-      assert.equal(resourceName, expected);
+      assert.equal(resourceName, id);
       if (type === "d1") {
         const database = wrangler.d1_databases.find(binding => binding.binding === name);
-        assert.equal(database.database_name, expected);
+        assert.equal(database.database_name, id);
         assert.equal(database.database_id, undefined, "templates must not bind an existing user's database");
       } else {
         const bucket = wrangler.r2_buckets.find(binding => binding.binding === name);
-        assert.equal(bucket.bucket_name, expected);
+        assert.equal(bucket.bucket_name, id);
       }
     }
     if (id === "nodewarden") {

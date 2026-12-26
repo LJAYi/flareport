@@ -4,7 +4,7 @@
   "id": "nodewarden",
   "name": "NodeWarden",
   "description": "Community Cloudflare deployment adapter for shuaiplus/nodewarden.",
-  "adapterVersion": "0.1.9",
+  "adapterVersion": "0.1.10",
   "upstream": {
     "repository": "shuaiplus/nodewarden",
     "release": "v1.8.2",
@@ -23,13 +23,13 @@
       {
         "name": "DB",
         "type": "d1",
-        "resourceName": "flareport-nodewarden-db",
+        "resourceName": "nodewarden",
         "required": true
       },
       {
         "name": "ATTACHMENTS",
         "type": "r2",
-        "resourceName": "flareport-nodewarden-attachments",
+        "resourceName": "nodewarden",
         "required": true
       },
       {

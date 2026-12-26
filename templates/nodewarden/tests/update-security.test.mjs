@@ -64,22 +64,22 @@ test("fails closed on branch squatting or collaborator commits", () => {
 
 test("preserves user-owned Cloudflare resource identities across template updates", () => {
   const current = {
-    name: "nodewarden",
-    d1_databases: [{ binding: "DB", database_name: "user-db", database_id: "user-d1-id" }],
-    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "user-bucket" }],
+    name: "flareport-nodewarden",
+    d1_databases: [{ binding: "DB", database_name: "flareport-nodewarden-db", database_id: "user-d1-id" }],
+    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "flareport-nodewarden-attachments" }],
   };
   const candidate = {
-    name: "flareport-nodewarden",
-    d1_databases: [{ binding: "DB", database_name: "catalog-db", migrations_dir: "migrations" }],
-    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "catalog-bucket" }],
+    name: "nodewarden",
+    d1_databases: [{ binding: "DB", database_name: "nodewarden", migrations_dir: "migrations" }],
+    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "nodewarden" }],
   };
   assert.deepEqual(mergeWranglerResourceIdentity(current, candidate), {
-    name: "nodewarden",
-    d1_databases: [{ binding: "DB", database_name: "user-db", database_id: "user-d1-id", migrations_dir: "migrations" }],
-    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "user-bucket" }],
+    name: "flareport-nodewarden",
+    d1_databases: [{ binding: "DB", database_name: "flareport-nodewarden-db", database_id: "user-d1-id", migrations_dir: "migrations" }],
+    r2_buckets: [{ binding: "ATTACHMENTS", bucket_name: "flareport-nodewarden-attachments" }],
   });
   assert.equal(candidate.d1_databases[0].database_id, undefined, "candidate input must not be mutated");
-  assert.equal(candidate.name, "flareport-nodewarden");
+  assert.equal(candidate.name, "nodewarden");
 });
 
 test("schedule modes survive updates and never combine native and shared scheduling", () => {

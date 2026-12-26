@@ -18,7 +18,7 @@ The default is native Cloudflare Cron. To share an account-local scheduler, foll
 
 ## User-owned configuration
 
-New deployments default to the Worker `flareport-nodewarden`, D1 database `flareport-nodewarden-db` and R2 bucket `flareport-nodewarden-attachments`. Choose unique names for a separate vault. When upgrading an existing deployment with an older updater, check that the proposed `wrangler.jsonc` keeps your Worker name and storage bindings before merging.
+Use `flareport-nodewarden` for the GitHub repository. The Worker, D1 database and R2 bucket default to `nodewarden`, with URL `nodewarden.<your-subdomain>.workers.dev`. If Cloudflare offers just one project name, [create the repository separately](https://github.com/LJAYi/flareport/blob/main/docs/deployment-names.md). Choose unique names for a separate vault. When upgrading an existing deployment with an older updater, check that the proposed `wrangler.jsonc` keeps your Worker name and storage bindings before merging.
 
 Cloudflare asks for `JWT_SECRET`; its real value belongs in Cloudflare Secrets, never in Git. D1, R2, and both Durable Objects are provisioned from `wrangler.jsonc`. Dashboard variables are retained across deployments through `keep_vars`.
 

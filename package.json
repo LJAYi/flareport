@@ -13,6 +13,7 @@
   },
   "scripts": {
     "catalog": "node src/cli.ts catalog",
+    "init:repo": "node src/init-repo.ts",
     "validate": "node src/cli.ts validate",
     "test": "node --test",
     "typecheck": "tsc --noEmit",

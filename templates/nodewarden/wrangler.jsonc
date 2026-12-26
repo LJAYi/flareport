@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "flareport-nodewarden",
+  "name": "nodewarden",
   "main": "worker.mjs",
   "compatibility_date": "2024-01-01",
   "compatibility_flags": ["rpc"],
@@ -18,13 +18,13 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "flareport-nodewarden-db"
+      "database_name": "nodewarden"
     }
   ],
   "r2_buckets": [
     {
       "binding": "ATTACHMENTS",
-      "bucket_name": "flareport-nodewarden-attachments"
+      "bucket_name": "nodewarden"
     }
   ],
   "durable_objects": {

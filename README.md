@@ -68,7 +68,7 @@ Status checked on 2026-11-25. Maintainer deployment verification is not a full s
 **Have a GitHub account and a Cloudflare account ready, then:**
 
 1. **Choose a template.** Read its guide, make sure the required services are enabled, and click **Deploy to Cloudflare**.
-2. **Create your deployment repository.** Follow Cloudflare's setup flow to connect GitHub and name your repository, for example `my-nodewarden`. The flow copies the selected template; no double fork is needed.
+2. **Choose names.** Only the GitHub repository gets the prefix, e.g. `flareport-open-connector`. The Worker, D1 and R2 default to `open-connector`, with URL `open-connector.<your-subdomain>.workers.dev`. If the form has a single **Project name**, it may name both the repository and the Worker. For separate names, [initialize the repository first](docs/deployment-names.md) with `npm run init:repo -- open-connector`, then connect Cloudflare.
 3. **Configure and deploy.** Enter random secrets in Cloudflare Secrets and review the resource and build settings. The build fetches and verifies the pinned upstream source.
 4. **Open your service.** Once the build finishes, visit the address provided by Cloudflare and follow the upstream documentation to complete setup. Add a custom domain if needed.
 
