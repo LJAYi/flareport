@@ -57,7 +57,7 @@ There are currently **2 templates**. Both are community adaptations, not officia
 | NodeWarden | Workers, D1, R2, Durable Objects | `JWT_SECRET`: a cryptographically secure random value of at least 32 characters | [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden) · [Pinned version](templates/nodewarden/UPSTREAM.md) |
 | OpenConnector | Workers, D1, R2 | `OOMOL_CONNECT_ADMIN_TOKEN`, `OOMOL_CONNECT_ENCRYPTION_KEY`: separately generated, long random values | [oomol-lab/open-connector](https://github.com/oomol-lab/open-connector) · [Pinned version](templates/open-connector/UPSTREAM.md) |
 
-OpenConnector is pinned to **v1.13.0**, with the reviewed Cloudflare optimizations from `LJAYi/open-connector-cloudflare`. The archive compatibility issue is fixed without extracting symbolic links. Build and regression checks pass; a fresh deployment and Bot update are still being verified. This release uses the [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **not unmodified Apache-2.0**, and restricts third-party hosted/managed connector services without OOMOL authorization. This template is for deployment in your own account, not a FlarePort-hosted connector service. It also uses one application Cron slot, separate from the Bot scheduler. Existing deployment repositories require a reviewed migration to adapter 0.1.9.
+OpenConnector is pinned to **v1.13.0**, with the reviewed Cloudflare optimizations from `LJAYi/open-connector-cloudflare`. The archive compatibility issue is fixed without extracting symbolic links. Build and regression checks pass; a fresh deployment and Bot update are still being verified. This release uses the [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt), **not unmodified Apache-2.0**, and restricts third-party hosted/managed connector services without OOMOL authorization. This template is for deployment in your own account, not a FlarePort-hosted connector service. By default the app uses one Cron slot. Existing deployments need a reviewed migration for adapter 0.1.10.
 
 Status checked on 2026-11-25. Maintainer deployment verification is not a full security audit and does not guarantee that every account, configuration, or future version will work without issues.
 
@@ -103,7 +103,7 @@ There are two update paths. **Choose one scheduled update path per repository**:
 
 Automatic merging always requires explicit user opt-in, required checks, and branch protection; a central template cannot enable it for you. Version updates delivered by the Bot do not modify runtime Secrets, Wrangler resource configuration, or workflows. New bindings, adapter-code changes, and database migrations still need separate review and migration work. **A successful build and deployment does not prove application health or make database changes automatically reversible.**
 
-The maintainer can choose [Cloudflare Cron, GitHub Actions Cron, or manual triggering](apps/github-bot/README.md#central-scheduler) for Bot reconciliation. In native mode, one Bot timer serves multiple templates and deployments; application-specific backup and cleanup jobs remain independent.
+The maintainer can choose [Cloudflare Cron, GitHub Actions Cron, or manual triggering](apps/github-bot/README.md#central-scheduler) for Bot reconciliation. With [shared scheduling](docs/shared-scheduler.md), one per-minute Cron can also run OpenConnector cleanup and NodeWarden backup checks in the same account. Each application must opt in.
 
 ## Project status
 

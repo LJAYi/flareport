@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "flareport-open-connector",
-  "main": ".flareport/upstream/src/server/cloudflare.ts",
+  "main": "worker.mjs",
   "compatibility_date": "2026-07-02",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "upload_source_maps": false,

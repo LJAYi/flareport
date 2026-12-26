@@ -92,6 +92,12 @@ const wranglerIdentityFields = {
 export function mergeWranglerResourceIdentity(current, candidate) {
   const merged = structuredClone(candidate);
   if (Object.hasOwn(current, "name")) merged.name = current.name;
+  if (Object.hasOwn(current.triggers ?? {}, "crons")) {
+    merged.triggers = { ...merged.triggers, crons: structuredClone(current.triggers.crons) };
+  }
+  if (Object.hasOwn(current.vars ?? {}, "FLAREPORT_SCHEDULE")) {
+    merged.vars = { ...merged.vars, FLAREPORT_SCHEDULE: current.vars.FLAREPORT_SCHEDULE };
+  }
   for (const [collection, fields] of Object.entries(wranglerIdentityFields)) {
     if (!Array.isArray(merged[collection]) || !Array.isArray(current[collection])) continue;
     for (const binding of merged[collection]) {

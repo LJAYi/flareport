@@ -1,19 +1,20 @@
 {
   "name": "flareport-nodewarden-template",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
+    "schedule": "node scripts/schedule.mjs",
     "test": "node --test",
     "prepare:upstream": "node scripts/prepare-upstream.mjs",
     "install:upstream": "npm ci --prefix .flareport/upstream",
     "build:upstream": "npm run build --prefix .flareport/upstream",
     "build": "npm run prepare:upstream && npm run install:upstream && npm run build:upstream",
     "validate:cloudflare": "node scripts/validate-cloudflare.mjs",
-    "deploy": "npx --yes wrangler@4.114.0 deploy"
+    "deploy": "node scripts/schedule.mjs --build && npx --yes wrangler@4.114.0 deploy"
   },
   "cloudflare": {
     "bindings": {

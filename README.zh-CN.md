@@ -57,7 +57,7 @@ FlarePort 是一个**社区维护、非商业运营的开源部署模板集**。
 | NodeWarden | Workers、D1、R2、Durable Objects | `JWT_SECRET`：至少 32 字符的安全随机值 | [shuaiplus/nodewarden](https://github.com/shuaiplus/nodewarden) · [锁定版本](templates/nodewarden/UPSTREAM.md) |
 | OpenConnector | Workers、D1、R2 | `OOMOL_CONNECT_ADMIN_TOKEN`、`OOMOL_CONNECT_ENCRYPTION_KEY`：分别生成的长随机值 | [oomol-lab/open-connector](https://github.com/oomol-lab/open-connector) · [锁定版本](templates/open-connector/UPSTREAM.md) |
 
-OpenConnector 已锁定 **v1.13.0**，复用 `LJAYi/open-connector-cloudflare` 中经过审查的 Cloudflare 优化。源码归档兼容问题已修复，且不解压符号链接；构建与回归测试已通过，全新部署和 Bot 更新仍在验收。此版本使用 [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt)，**不是纯 Apache-2.0**，限制未经 OOMOL 授权向第三方提供托管连接器服务。模板面向用户在自己的账号中部署，FlarePort 不提供托管连接器服务。应用自身另需一个 Cron 配额，不与 Bot 调度器共用。已有部署仓库升级到适配器 0.1.9 需要单独审查迁移。
+OpenConnector 已锁定 **v1.13.0**，复用 `LJAYi/open-connector-cloudflare` 中经过审查的 Cloudflare 优化。源码归档兼容问题已修复，且不解压符号链接；构建与回归测试已通过，全新部署和 Bot 更新仍在验收。此版本使用 [OpenConnector License](templates/open-connector/licenses/open-connector/LICENSE.txt)，**不是纯 Apache-2.0**，限制未经 OOMOL 授权向第三方提供托管连接器服务。模板面向用户在自己的账号中部署，FlarePort 不提供托管连接器服务。应用默认使用一个 Cron 名额。已有部署升级到适配器 0.1.10 需要单独审查迁移。
 
 状态核对日期：2026-11-25。维护者部署验证不等于完整安全审计，也不保证所有账号、配置或后续版本都没有问题。
 
@@ -103,7 +103,7 @@ OpenConnector 已锁定 **v1.13.0**，复用 `LJAYi/open-connector-cloudflare` �
 
 自动合并始终需要用户明确授权、必要检查和分支保护，不能由中央模板替你开启。通过 Bot 推送的版本更新不会修改运行时 Secrets、Wrangler 资源配置或工作流；涉及新绑定、适配代码或数据库迁移时，仍需单独审核和迁移。**构建部署成功也不等于应用运行无误，更不代表数据库变更可以自动回滚。**
 
-Bot 的巡检可由 [Cloudflare Cron、GitHub Actions Cron 或手动触发](apps/github-bot/README.md#central-scheduler)，由维护者选择。原生模式下一个 Bot 定时器服务多个模板和部署；应用自己的备份、清理任务仍独立运行。
+Bot 的巡检可由 [Cloudflare Cron、GitHub Actions Cron 或手动触发](apps/github-bot/README.md#central-scheduler)，由维护者选择。开启[共享调度](docs/shared-scheduler.md)后，同一账户的 OpenConnector 清理、NodeWarden 备份检查和 Bot 巡检可共用一个每分钟触发的 Cron。每个应用需单独选择加入。
 
 ## 当前进展
 

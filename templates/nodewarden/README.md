@@ -12,6 +12,10 @@ This standalone directory is the Cloudflare Deploy Button root for NodeWarden. I
 4. Run `npm run deploy`; Wrangler uses the root adapter configuration while its entry point and assets point at that verified workspace.
 5. Never fetch `main`, `latest`, or another floating ref during deployment.
 
+## Scheduling
+
+The default is native Cloudflare Cron. To share an account-local scheduler, follow the [setup and rollback guide](https://github.com/LJAYi/flareport/blob/main/docs/shared-scheduler.md). Set the Workers Builds variable `FLAREPORT_BUILD_SCHEDULE=shared:FP_JOB_VAULT` or run `npm run schedule -- shared FP_JOB_VAULT` in the deployment repository and commit the reviewed configuration. The build variable takes precedence. Use `disabled` to stop background tasks or `native` to restore the default Cron. Shared mode needs a matching Service Binding on the scheduler. Without it, background maintenance will not run.
+
 ## User-owned configuration
 
 New deployments default to the Worker `flareport-nodewarden`, D1 database `flareport-nodewarden-db` and R2 bucket `flareport-nodewarden-attachments`. Choose unique names for a separate vault. When upgrading an existing deployment with an older updater, check that the proposed `wrangler.jsonc` keeps your Worker name and storage bindings before merging.
