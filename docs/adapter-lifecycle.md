@@ -97,7 +97,8 @@ To enable it deliberately:
    check name. Choose a [central scheduler mode](../apps/github-bot/README.md#central-scheduler):
    native Cloudflare Cron, GitHub Actions Cron, or manual-only. Native mode uses one
    Cloudflare cron slot shared across registered templates/deployments; the other modes
-   use none after the native schedule is removed. Drain the old source before switching.
+   use none for reconciliation. Keep the minute timer if using [shared application
+   scheduling](shared-scheduler.md). Drain the old source before switching.
    Turn on the Bot's `AUTO_DISPATCH_ENABLED="true"` to test automatic
    PR delivery. This does not permit merging. When the deployment is already
    current, expect a no-op, not an artificial update or downgrade.

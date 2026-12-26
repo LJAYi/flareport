@@ -1,8 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "flareport-nodewarden",
-  "main": ".flareport/upstream/src/index.ts",
+  "main": "worker.mjs",
   "compatibility_date": "2024-01-01",
+  "compatibility_flags": ["rpc"],
   "keep_vars": true,
   "assets": {
     "binding": "ASSETS",

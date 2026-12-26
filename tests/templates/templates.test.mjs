@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { access, readFile, readdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import test from "node:test";
 import { readLock, readManifest, validateLock } from "../../packages/adapter-core/src/index.ts";
@@ -47,6 +49,35 @@ test("the catalog has exactly the two MVP templates", async () => {
 });
 
 for (const id of ids) {
+  test(`${id} build schedule override preserves resources and rejects unsafe values before deployment`, async t => {
+    const root = await mkdtemp(resolve(tmpdir(), "flareport-schedule-"));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    await mkdir(resolve(root, "scripts"));
+    for (const file of ["scripts/schedule.mjs", "wrangler.jsonc"]) {
+      await copyFile(resolve(templateRoot, id, file), resolve(root, file));
+    }
+    const pkg = await readJson(resolve(templateRoot, id, "package.json"));
+    assert.match(pkg.scripts.deploy, /^node scripts\/schedule\.mjs --build && /);
+    const read = () => readJson(resolve(root, "wrangler.jsonc"));
+    const original = await read();
+    const build = value => execFileSync(process.execPath, ["scripts/schedule.mjs", "--build"], {
+      cwd: root, stdio: "pipe", env: value === undefined ? {} : { FLAREPORT_BUILD_SCHEDULE: value },
+    });
+    build(undefined);
+    assert.deepEqual(await read(), original);
+    build("shared:FP_JOB_CANARY");
+    const shared = await read();
+    assert.deepEqual(shared, { ...original, triggers: { crons: [] }, vars: { FLAREPORT_SCHEDULE: "shared:FP_JOB_CANARY" } });
+    for (const bad of ["", "shared", "shared:DB", "shared:FP_JOB_APP:extra", "disabled:FP_JOB_APP"]) {
+      assert.throws(() => build(bad));
+    }
+    assert.deepEqual(await read(), shared);
+    build("disabled");
+    assert.deepEqual((await read()).triggers.crons, []);
+    build("native");
+    assert.deepEqual((await read()).triggers.crons, original.triggers.crons);
+  });
+
   test(`${id} is a standalone, locked Deploy Button root`, async () => {
     const root = resolve(templateRoot, id);
     const required = [
@@ -110,7 +141,11 @@ for (const id of ids) {
     assert.equal(packageJson.private, true);
     assert.match(packageJson.scripts.build, /prepare:upstream/);
     assert.match(packageJson.scripts.deploy, /wrangler@\d+\.\d+\.\d+/);
-    assert.match(wrangler.main, /^\.flareport\/upstream\//);
+    assert.equal(wrangler.main, "worker.mjs");
+    const worker = await readFile(resolve(root, wrangler.main), "utf8");
+    assert.match(worker, /import upstream from "\.\/\.flareport\/upstream\/src\//);
+    assert.match(worker, /export class FlarePortMaintenance extends WorkerEntrypoint/);
+    for (const path of ["worker.mjs", "scripts/schedule.mjs"]) assert.ok(metadata.managedFiles.includes(path));
     assert.equal(wrangler.keep_vars, true);
     const projectName = `flareport-${id}`;
     assert.equal(wrangler.name, projectName);

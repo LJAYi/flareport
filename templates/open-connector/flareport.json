@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "adapter": {
     "id": "open-connector",
-    "version": "0.1.9"
+    "version": "0.1.10"
   },
   "upstream": {
     "repository": "oomol-lab/open-connector",
@@ -33,12 +33,14 @@
     "scripts/configure-existing-resources.mjs",
     "scripts/copy-catalog-assets.mjs",
     "scripts/prepare-upstream.mjs",
+    "scripts/schedule.mjs",
     "scripts/validate-cloudflare.mjs",
     "tests/cloudflare-config.test.mjs",
     "tests/cloudflare-overlay.test.mjs",
     "tests/prepare-upstream.test.mjs",
     "tests/update-security.test.mjs",
     "upstream.lock.json",
+    "worker.mjs",
     "wrangler.jsonc"
   ]
 }

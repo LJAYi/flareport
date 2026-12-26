@@ -14,6 +14,10 @@ This standalone directory is the Cloudflare Deploy Button root for OpenConnector
 4. Run `npm run deploy`; Wrangler uses the root adapter configuration while its entry point, assets, and migrations point at that verified workspace.
 5. Never fetch `main`, `latest`, or another floating ref during deployment.
 
+## Scheduling
+
+The default is native Cloudflare Cron. To share an account-local scheduler, follow the [setup and rollback guide](https://github.com/LJAYi/flareport/blob/main/docs/shared-scheduler.md). Set the Workers Builds variable `FLAREPORT_BUILD_SCHEDULE=shared:FP_JOB_CONNECT` or run `npm run schedule -- shared FP_JOB_CONNECT` in the deployment repository and commit the reviewed configuration. The build variable takes precedence. Use `disabled` to stop background tasks or `native` to restore the default Cron. Shared mode needs a matching Service Binding on the scheduler. Without it, background maintenance will not run.
+
 ## User-owned configuration
 
 Cloudflare asks for `OOMOL_CONNECT_ADMIN_TOKEN` and `OOMOL_CONNECT_ENCRYPTION_KEY`. Their real values belong in Cloudflare Secrets, never in Git. D1 and R2 are provisioned from `wrangler.jsonc`; dashboard variables are retained across deployments through `keep_vars`.
@@ -34,7 +38,7 @@ For an explicitly planned migration, set **both** `OPEN_CONNECT_D1_DATABASE_ID` 
 
 Run `npm test`, `npm run build`, and `npm run validate:cloudflare`. Validation includes the catalog/Worker regression tests and a Wrangler dry-run. The build guard checks the current 64 MiB **uncompressed** Worker limit, at most 18,000 static assets, and 24.75 MiB per asset. See [Cloudflare limits](https://developers.cloudflare.com/workers/platform/limits/). Passing these checks does not prove startup time or request CPU fits the Free plan, and is not account-wide usage or billing monitoring.
 
-The app's `* * * * *` Cron handles OpenConnector cleanup and trigger maintenance. It consumes a separate account Cron slot and is **not** the FlarePort Bot's shared update scheduler. The template uses R2 by default; optional MCP OAuth/KV modes are not configured automatically.
+The app's `* * * * *` Cron handles OpenConnector cleanup and trigger maintenance. By default it uses one Cron slot. The template uses R2 by default; optional MCP OAuth/KV modes are not configured automatically.
 
 The optional build variable `OPENCONNECTOR_PROVIDERS` selects comma-separated upstream provider IDs. Leave it unset for the full catalog. The generated metadata, executor registry and schema assets must use the same selection; changing the selection regenerates the bundled metadata. Unknown or Node-only selections fail the upstream asset checks. This is a build-size option, not an authorization policy.
 

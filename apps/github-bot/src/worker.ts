@@ -9,8 +9,9 @@ import { activateRelease } from "./release.ts";
 import { MemoryStateStore, type StateStore } from "./store.ts";
 import type { RepositoryRegistration, RolloutConfig, RolloutEvent, RolloutState, TrustedArtifact, UpdateMode } from "./types.ts";
 import { handleGitHubWebhook } from "./webhook.ts";
+import { dispatchJobs, jobApi, type SchedulerEnv } from "./shared-scheduler.ts";
 
-export interface Env {
+export interface Env extends SchedulerEnv {
   WEBHOOK_SECRET: string;
   ADMIN_TOKEN: string;
   ARTIFACT_TOKEN?: string;
@@ -30,21 +31,33 @@ export interface WorkerDependencies {
 }
 
 export function createWorker(configuredStore?: StateStore, dependencies: WorkerDependencies = {}) {
+  async function reconcileBot(env: Env) {
+    const mode = schedulerMode(env);
+    if (!mode) throw new Error("Invalid SCHEDULER_MODE");
+    if (mode !== "cloudflare") {
+      console.log(JSON.stringify({ event: "scheduler-skipped", source: "cloudflare", mode }));
+      return;
+    }
+    const store = configuredStore ?? (env.DB ? new D1StateStore(env.DB) : memoryStore);
+    const clients = dependencies.githubClientFactory ?? defaultClientFactory(env, dependencies.fetcher);
+    if (!clients) throw new Error("GitHub App not configured");
+    if (!configuredStore && !env.DB) throw new Error("Database not configured");
+    const result = await reconcile(store, clients, env);
+    console.log(JSON.stringify({ event: "scheduler-reconcile", source: "cloudflare", mode, ...result }));
+    if (!result.ok) throw new Error("Reconciliation completed with repository failures");
+  }
+
   return {
-    async scheduled(_controller: unknown, env: Env): Promise<void> {
-      const mode = schedulerMode(env);
-      if (!mode) throw new Error("Invalid SCHEDULER_MODE");
-      if (mode !== "cloudflare") {
-        console.log(JSON.stringify({ event: "scheduler-skipped", source: "cloudflare", mode }));
-        return;
+    async scheduled(controller: { scheduledTime?: number; cron?: string }, env: Env): Promise<void> {
+      if (env.SHARED_JOBS === undefined) return reconcileBot(env);
+      const time = controller.scheduledTime;
+      if (controller.cron !== "* * * * *" || !Number.isSafeInteger(time) || time === undefined || time < 0) {
+        throw new Error("Shared scheduler requires one minute Cron");
       }
-      const store = configuredStore ?? (env.DB ? new D1StateStore(env.DB) : memoryStore);
-      const clients = dependencies.githubClientFactory ?? defaultClientFactory(env, dependencies.fetcher);
-      if (!clients) throw new Error("GitHub App not configured");
-      if (!configuredStore && !env.DB) throw new Error("Database not configured");
-      const result = await reconcile(store, clients, env);
-      console.log(JSON.stringify({ event: "scheduler-reconcile", source: "cloudflare", mode, ...result }));
-      if (!result.ok) throw new Error("Reconciliation completed with repository failures");
+      const pending = [dispatchJobs(env, time)];
+      if (Math.floor(time / 60_000) % 5 === 0) pending.push(reconcileBot(env));
+      const results = await Promise.allSettled(pending);
+      for (const result of results) if (result.status === "rejected") throw result.reason;
     },
     async fetch(request: Request, env: Env, context?: { waitUntil(promise: Promise<unknown>): void }): Promise<Response> {
       const store = configuredStore ?? (env.DB ? new D1StateStore(env.DB) : memoryStore);
@@ -110,6 +123,10 @@ export function createWorker(configuredStore?: StateStore, dependencies: WorkerD
         catch { return json({ error: "invalid-or-conflicting-release" }, 409); }
       }
       if (!(await isAuthorized(request, env.ADMIN_TOKEN))) return json({ error: "unauthorized" }, 401);
+      if (url.pathname === "/api/scheduler/jobs" || url.pathname.startsWith("/api/scheduler/jobs/")) {
+        try { return await jobApi(request, env); }
+        catch { return json({ error: "scheduler-storage-or-config-error" }, 503); }
+      }
 
       const installationMatch = url.pathname.match(/^\/api\/installations\/(\d+)$/);
       if (installationMatch && request.method === "GET") {

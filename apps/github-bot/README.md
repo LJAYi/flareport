@@ -26,6 +26,8 @@ Create D1, replace the placeholder `database_id` in `wrangler.jsonc`, apply `mig
 
 ## Central scheduler
 
+The table and switching steps below cover Bot reconciliation alone. If you also enable [shared application maintenance](../../docs/shared-scheduler.md), keep one per-minute Cloudflare Cron in every Bot mode. GitHub and manual reconciliation do not trigger application jobs.
+
 Choose one of three modes without editing Worker or workflow code. The non-secret Worker variable `SCHEDULER_MODE` is authoritative. The central GitHub repository variable `FLAREPORT_BOT_SCHEDULER_MODE` mirrors that choice only to avoid unnecessary Actions calls; it cannot override the Worker. The Bot identity, private key, D1, reconciliation and merge gates stay in the same Worker in every mode.
 
 | Mode | Worker `SCHEDULER_MODE` | Wrangler `triggers.crons` | GitHub `FLAREPORT_BOT_SCHEDULER_MODE` | Execution |
