@@ -22,13 +22,13 @@
       {
         "name": "DB",
         "type": "d1",
-        "resourceName": "open-connector",
+        "resourceName": "flareport-open-connector",
         "required": true
       },
       {
         "name": "TRANSIT_FILES",
         "type": "r2",
-        "resourceName": "open-connector-transit",
+        "resourceName": "flareport-open-connector",
         "required": true
       }
     ]

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "open-connector",
+  "name": "flareport-open-connector",
   "main": ".flareport/upstream/src/server/cloudflare.ts",
   "compatibility_date": "2026-07-02",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -18,13 +18,14 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "open-connector",
+      "database_name": "flareport-open-connector",
       "migrations_dir": ".flareport/upstream/migrations"
     }
   ],
   "r2_buckets": [
     {
-      "binding": "TRANSIT_FILES"
+      "binding": "TRANSIT_FILES",
+      "bucket_name": "flareport-open-connector"
     }
   ]
 }

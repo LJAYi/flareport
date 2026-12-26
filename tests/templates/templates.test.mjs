@@ -112,6 +112,21 @@ for (const id of ids) {
     assert.match(packageJson.scripts.deploy, /wrangler@\d+\.\d+\.\d+/);
     assert.match(wrangler.main, /^\.flareport\/upstream\//);
     assert.equal(wrangler.keep_vars, true);
+    const projectName = `flareport-${id}`;
+    assert.equal(wrangler.name, projectName);
+    for (const { name, type, resourceName } of adapter.cloudflare.bindings) {
+      if (type !== "d1" && type !== "r2") continue;
+      const expected = id === "nodewarden" ? `${projectName}-${name.toLowerCase()}` : projectName;
+      assert.equal(resourceName, expected);
+      if (type === "d1") {
+        const database = wrangler.d1_databases.find(binding => binding.binding === name);
+        assert.equal(database.database_name, expected);
+        assert.equal(database.database_id, undefined, "templates must not bind an existing user's database");
+      } else {
+        const bucket = wrangler.r2_buckets.find(binding => binding.binding === name);
+        assert.equal(bucket.bucket_name, expected);
+      }
+    }
     if (id === "nodewarden") {
       assert.equal(wrangler.assets.html_handling, "none", "WebAuthn connectors require exact .html paths without asset redirects");
     }
