@@ -74,6 +74,8 @@ export interface TrustedArtifact {
 }
 
 export interface DispatchRecord {
+  /** Persisted in dispatch_json. Never infer this from an editable PR title or label. */
+  reviewRequired?: "template" | "high-risk";
   repositoryKey: string;
   artifactId: string;
   branch: string;

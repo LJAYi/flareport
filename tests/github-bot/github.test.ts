@@ -51,6 +51,63 @@ test("creates an update branch, commits deterministic files, and opens a gated P
   });
 });
 
+test("review preflight refuses incomplete trees, symlinks, occupied paths and overlapping pull requests", async () => {
+  const sha = "c".repeat(40);
+  const tree = [{ path: "scripts", mode: "040000" }, { path: "package.json", mode: "100644" }];
+  let truncated = false;
+  const pulls: Array<{ number: number }> = [];
+  const client = new GitHubClient({
+    async rest<T>(method: string, path: string) {
+      assert.equal(method, "GET");
+      if (path.endsWith("/git/trees/" + sha + "?recursive=1")) return { tree, truncated } as T;
+      if (path.endsWith("/pulls?state=open&base=main&per_page=11")) return pulls as T;
+      if (path.endsWith("/pulls/6/files?per_page=100")) return [{ filename: "old.json", previous_filename: "Package.json" }] as T;
+      throw new Error("Unexpected lookup");
+    },
+    async graphql<T>(): Promise<T> { throw new Error("Unexpected GraphQL call"); },
+  });
+  const check = () => client.reviewConflict("octo", "app", "main", sha, ["package.json", "scripts/schedule.mjs"], ["scripts/schedule.mjs"]);
+  assert.equal(await check(), undefined);
+  truncated = true;
+  assert.equal(await check(), "incomplete-repository-tree");
+  truncated = false;
+  tree[0]!.mode = "120000";
+  assert.equal(await check(), "missing-directory:scripts");
+  tree[0]!.mode = "040000";
+  tree.push({ path: "Scripts", mode: "040000" });
+  assert.equal(await check(), "missing-directory:scripts");
+  tree.pop();
+  tree.push({ path: "scripts/Schedule.mjs", mode: "100644" });
+  assert.equal(await check(), "existing-file:scripts/schedule.mjs");
+  tree.pop();
+  pulls.push({ number: 6 });
+  assert.equal(await check(), "pending-review-pr:6");
+});
+
+test("human-only updates request a draft and never issue the auto-merge integrity check", async () => {
+  const client = new GitHubClient({
+    async rest<T>(method: string, path: string, body?: unknown) {
+      if (method === "GET" && path.includes("/pulls?")) return [] as T;
+      if (method === "GET" && path.includes("/git/ref/")) return { object: { sha: "base" } } as T;
+      if (method === "GET" && path.includes("/git/commits/")) return { tree: { sha: "tree" } } as T;
+      if (path.endsWith("/pulls")) {
+        assert.equal((body as { draft: boolean }).draft, true);
+        return { number: 6 } as T;
+      }
+      if (path.endsWith("/check-runs")) {
+        assert.equal((body as { name: string }).name, "FlarePort manual review");
+        assert.equal((body as { conclusion: string }).conclusion, "neutral");
+      }
+      return { sha: "commit" } as T;
+    },
+    async graphql<T>(): Promise<T> { throw new Error("Unexpected GraphQL call"); },
+  });
+  const pr = await client.createUpdatePullRequest({ owner: "octo", repo: "app", base: "main", branch: "topic", draft: true,
+    expectedBaseSha: "base", title: "Review", body: "Review", files: [{ path: "package.json", content: "{}" }] });
+  assert.equal(pr.number, 6);
+  await client.publishArtifactCheck("octo", "app", pr.headSha, "artifact", true);
+});
+
 test("tolerates an existing update branch", async () => {
   let refReads = 0;
   const transport: GitHubTransport = {

@@ -55,6 +55,9 @@ test("real SQLite migrations persist idempotent evidence and atomically invalida
   assert.equal((await store.getRepository("OCTO", "APP"))!.deploymentCheck, "Workers Builds: app");
   await store.putArtifact({ id: artifactId, contentHash: artifactId, template: "nodewarden", version: "1.0.0", upstreamCommit,
     baseBranch: "main", releaseNotes: "test", files: [], createdAt: now });
+  await store.putDispatch({ repositoryKey: "octo/app", artifactId, reviewRequired: "template", branch: "flareport/test",
+    headSha: "c".repeat(40), pullRequestNumber: 6, pullRequestNodeId: "pr6", pullRequestUrl: "https://example.test/6", createdAt: now });
+  assert.equal((await new D1StateStore(db).getDispatchByPull("octo/app", 6))?.reviewRequired, "template");
   const gate = { minimumSuccesses: 1, minimumEvents: 1, observationMs: 1000, maximumFailureRate: 0.2 };
   const state: RolloutState = { template: "nodewarden", version: "1.0.0", artifactId, upstreamCommit, phase: "canary", phaseStartedAt: now,
     config: { canaryBasisPoints: 100, earlyBasisPoints: 2500, canary: gate, early: gate }, events: [] };
