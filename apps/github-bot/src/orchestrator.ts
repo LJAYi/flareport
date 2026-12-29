@@ -1,8 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
 import type { GitHubClient, UpdateFile } from "./github.ts";
 import { updateDecision } from "./rollout.ts";
 import type { StateStore } from "./store.ts";
-import type { RepositoryRegistration, RolloutState } from "./types.ts";
-import { latestAutomaticReleases, versionFilesForRepository } from "./release.ts";
+import type { DispatchRecord, RepositoryRegistration, RolloutState } from "./types.ts";
+import { latestAutomaticReleases } from "./release.ts";
+import { planUpdate } from "./update-plan.ts";
 
 export interface UpdateArtifact {
   artifactId: string;
@@ -94,6 +96,8 @@ export class UpdateOrchestrator {
     const client = await this.clients.forInstallation(repository.installationId);
     let files = artifact.files;
     let expectedBaseSha: string | undefined;
+    let review: DispatchRecord["reviewRequired"];
+    let instructions = "";
     if (rollout.automaticDispatch) {
       const trusted = await this.store.getArtifact(artifact.artifactId);
       if (!trusted || trusted.upstreamCommit !== rollout.upstreamCommit) throw new Error("Release artifact mismatch");
@@ -102,9 +106,23 @@ export class UpdateOrchestrator {
       expectedBaseSha = (await client.getBranch(repository.owner, repository.repo, artifact.baseBranch)).commit.sha;
       const metadata = await client.readJsonFile(repository.owner, repository.repo, "flareport.json", expectedBaseSha);
       const pkg = await client.readJsonFile(repository.owner, repository.repo, "package.json", expectedBaseSha);
-      const prepared = versionFilesForRepository(trusted, metadata, pkg);
-      if (!prepared) return skipped("already-current-or-ahead");
-      files = prepared;
+      const plan = planUpdate(trusted, metadata, pkg);
+      if (plan.kind === "skip") return skipped(plan.reason);
+      files = plan.files;
+      if (plan.kind !== "version") {
+        const conflict = await client.reviewConflict(repository.owner, repository.repo, artifact.baseBranch,
+          expectedBaseSha, files.map(file => file.path), plan.additions);
+        if (conflict) return skipped(conflict);
+        if (plan.kind === "template") {
+          // The schedule migration is metadata-only for the pinned upstream. Don't replace a customized lock.
+          const lock = await client.readJsonFile(repository.owner, repository.repo, "upstream.lock.json", expectedBaseSha);
+          const expected = JSON.parse(files.find(file => file.path === "upstream.lock.json")!.content);
+          expected.adapter = (metadata as { adapter: unknown }).adapter;
+          if (!isDeepStrictEqual(lock, expected)) return skipped("manual-migration-required:upstream.lock.json");
+        }
+        review = plan.kind;
+        instructions = plan.instructions;
+      }
     }
     const fresh = await this.store.getRepository(repository.owner, repository.repo);
     const state = await this.store.getRollout(rollout.template, rollout.version);
@@ -121,13 +139,17 @@ export class UpdateOrchestrator {
       repo: repository.repo,
       base: artifact.baseBranch,
       branch,
-      title: `flareport: update ${artifact.template} to ${artifact.version}`,
-      body: artifact.releaseNotes,
+      title: (review ? `[${review}] ` : "") + `flareport: update ${artifact.template} to ${artifact.version}`,
+      body: review ? `**Human review required. FlarePort will not merge this PR.**\n\n${instructions}\n\n`
+        + `Proposed files: ${files.map(file => file.path).join(", ")}\n\n`
+        + artifact.releaseNotes.replace("Version-only update. ", "") : artifact.releaseNotes,
+      ...(review ? { draft: true } : {}),
       files,
       ...(expectedBaseSha ? { expectedBaseSha } : {}),
     });
-    await client.publishArtifactCheck(repository.owner, repository.repo, pull.headSha, artifact.artifactId);
+    await client.publishArtifactCheck(repository.owner, repository.repo, pull.headSha, artifact.artifactId, Boolean(review));
     await this.store.putDispatch({
+      ...(review ? { reviewRequired: review } : {}),
       repositoryKey: repositoryName,
       artifactId: artifact.artifactId,
       branch,
@@ -140,7 +162,7 @@ export class UpdateOrchestrator {
     return {
       repository: repositoryName,
       outcome: "pull-request-created",
-      reason: decision.reason,
+      reason: review ? review + "-review-required" : decision.reason,
       pullRequestUrl: pull.html_url,
     };
   }

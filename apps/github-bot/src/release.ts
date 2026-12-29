@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import type { ArtifactPayload } from "./artifact.ts";
 import { DEFAULT_ROLLOUT_CONFIG } from "./rollout.ts";
 import type { StateStore } from "./store.ts";
@@ -46,8 +47,13 @@ export function validateVersionRelease(artifact: ArtifactPayload) {
   return { metadata, pkg };
 }
 
-/** Only version fields are replaced. All local settings, including a prior denial, survive. */
-export function versionFilesForRepository(artifact: ArtifactPayload, metadataValue: unknown, packageValue: unknown) {
+// Compare names only: local binding descriptions belong to the recipient.
+function bindingNames(pkg: Record<string, unknown>) {
+  const cloudflare = pkg.cloudflare === undefined ? {} : object(pkg.cloudflare);
+  return cloudflare.bindings === undefined ? [] : Object.keys(object(cloudflare.bindings)).sort();
+}
+
+export function inspectUpgrade(artifact: ArtifactPayload, metadataValue: unknown, packageValue: unknown) {
   const target = validateVersionRelease(artifact);
   const current = object(metadataValue), pkg = object(packageValue);
   assert.equal(current.schemaVersion, 1);
@@ -59,9 +65,18 @@ export function versionFilesForRepository(artifact: ArtifactPayload, metadataVal
     if (delta === 0) assert.equal(object(current.upstream).commit, artifact.upstreamCommit, "Same version has a different upstream commit");
     return undefined; // Already current or ahead; never downgrade a deployment repository.
   }
-  for (const field of ["scripts", "engines", "type", "dependencies", "devDependencies"]) {
-    assert.deepEqual(pkg[field], target.pkg[field], `Adapter wiring changed (${field}); manual migration required`);
-  }
+  const changed = ["scripts", "engines", "type", "dependencies", "devDependencies"]
+    .filter(field => !isDeepStrictEqual(pkg[field], target.pkg[field]));
+  if (!isDeepStrictEqual(bindingNames(pkg), bindingNames(target.pkg))) changed.unshift("cloudflare.bindings");
+  return { current, pkg, target, changed };
+}
+
+/** Only version fields are replaced. All local settings, including a prior denial, survive. */
+export function versionFilesForRepository(artifact: ArtifactPayload, metadataValue: unknown, packageValue: unknown) {
+  const upgrade = inspectUpgrade(artifact, metadataValue, packageValue);
+  if (!upgrade) return undefined;
+  const { current, pkg, target, changed } = upgrade;
+  if (changed.length) throw new Error(`Adapter wiring changed (${changed[0]}); manual migration required`);
   const metadata = { ...current, adapter: target.metadata.adapter, upstream: target.metadata.upstream,
     management: { ...object(current.management), autoMergeAllowed:
       object(current.management).autoMergeAllowed === true && object(target.metadata.management).autoMergeAllowed === true } };

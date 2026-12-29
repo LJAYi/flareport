@@ -62,6 +62,18 @@ test("automatic merge requires all opt-ins and commits to the exact validated SH
   assert.deepEqual(f.merges, [["octo", "app", 1, head]]);
 });
 
+test("a ready PR marked for review never merges even with every auto-merge check green", async () => {
+  for (const reviewRequired of ["template", "high-risk"] as const) {
+    const f = await fixture();
+    const record = { ...f.record, reviewRequired };
+    await f.store.putDispatch(record);
+    assert.equal(await f.automation.maybeMerge(f.repository, record, f.client), "human-review-required");
+    await f.automation.reconcile();
+    await f.automation.handleCompletedCheck(f.event);
+    assert.deepEqual(f.merges, []);
+  }
+});
+
 test("manual policy, missing protection, failed/stale/spoofed checks and edited heads never merge", async () => {
   const mutations: Array<(f: Awaited<ReturnType<typeof fixture>>) => Promise<void> | void> = [
     async f => { await f.store.putRepository({ ...f.repository, mode: "manual" }); },

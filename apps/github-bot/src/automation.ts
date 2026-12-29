@@ -125,6 +125,7 @@ export class UpdateAutomation {
   }
 
   async maybeMerge(repository: RepositoryRegistration, record: DispatchRecord, client: GitHubClient): Promise<string> {
+    if (record.reviewRequired !== undefined) return "human-review-required";
     const current = await this.store.getRepository(repository.owner, repository.repo);
     if (!current || !(await this.active(current)) || current.mode === "manual") return "manual-or-disabled";
     const artifact = await this.store.getArtifact(record.artifactId);
@@ -164,7 +165,7 @@ export class UpdateAutomation {
     const latestDispatch = (await this.store.listDispatches(key(current)))[0];
     if (!latestRegistration || !(await this.active(latestRegistration)) || latestRegistration.mode === "manual"
       || latestRegistration.template !== current.template || latestRegistration.installationId !== current.installationId
-      || latestDispatch?.artifactId !== record.artifactId) return "policy-revoked";
+      || latestDispatch?.artifactId !== record.artifactId || latestDispatch.reviewRequired !== undefined) return "policy-revoked";
     const latestState = await this.store.getRollout(artifact.template, artifact.version);
     if (!latestState || latestState.artifactId !== artifact.id || latestState.upstreamCommit !== artifact.upstreamCommit
       || latestState.evidenceRevision !== state.evidenceRevision

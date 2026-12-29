@@ -9,6 +9,7 @@ export interface UpdateFile {
 }
 
 export interface UpdatePullRequestInput {
+  draft?: boolean;
   expectedBaseSha?: string;
   owner: string;
   repo: string;
@@ -110,6 +111,36 @@ export class GitHubClient {
     return result.merged;
   }
 
+  /** Guard reviewed additions against existing files (including symlinks) and in-flight human PRs. */
+  async reviewConflict(owner: string, repo: string, base: string, sha: string, paths: string[], additions: string[]): Promise<string | undefined> {
+    const prefix = `/repos/${owner}/${repo}`;
+    const tree = await this.transport.rest<{ truncated: boolean; tree: Array<{ path: string; mode: string }> }>(
+      "GET", `${prefix}/git/trees/${sha}?recursive=1`);
+    if (tree.truncated !== false) return "incomplete-repository-tree";
+    for (const path of paths) {
+      const entries = tree.tree.filter(entry => entry.path.toLowerCase() === path.toLowerCase());
+      if (additions.includes(path)) {
+        if (entries.length) return "existing-file:" + path;
+        const directory = path.slice(0, path.lastIndexOf("/"));
+        const parents = tree.tree.filter(entry => entry.path.toLowerCase() === directory.toLowerCase());
+        if (parents.length !== 1 || parents[0]!.path !== directory || parents[0]!.mode !== "040000") return "missing-directory:" + directory;
+      } else if (entries.length !== 1 || entries[0]!.path !== path || entries[0]!.mode !== "100644") {
+        return "unexpected-file:" + path;
+      }
+    }
+    const pulls = await this.transport.rest<Array<{ number: number }>>(
+      "GET", `${prefix}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=11`);
+    if (pulls.length > 10) return "too-many-open-pulls-to-verify";
+    const proposed = new Set(paths.map(path => path.toLowerCase()));
+    for (const pull of pulls) {
+      const files = await this.transport.rest<Array<{ filename: string; previous_filename?: string }>>(
+        "GET", `${prefix}/pulls/${pull.number}/files?per_page=100`);
+      if (files.length >= 100 || files.some(file => proposed.has(file.filename.toLowerCase()) || proposed.has(file.previous_filename?.toLowerCase() ?? ""))) {
+        return "pending-review-pr:" + pull.number;
+      }
+    }
+  }
+
   async createUpdatePullRequest(input: UpdatePullRequestInput): Promise<CreatedPullRequest> {
     const prefix = `/repos/${input.owner}/${input.repo}`;
     const baseRef = await this.transport.rest<RefResponse>("GET", `${prefix}/git/ref/heads/${encodeURIComponent(input.base)}`);
@@ -159,18 +190,22 @@ export class GitHubClient {
           body: input.body,
           head: input.branch,
           base: input.base,
+          ...(input.draft ? { draft: true } : {}),
         });
     return { ...pull, headSha: commit.sha };
   }
 
-  async publishArtifactCheck(owner: string, repo: string, headSha: string, artifactId: string): Promise<void> {
+  async publishArtifactCheck(owner: string, repo: string, headSha: string, artifactId: string, reviewRequired = false): Promise<void> {
     await this.transport.rest("POST", `/repos/${owner}/${repo}/check-runs`, {
-      name: "FlarePort artifact integrity",
+      name: reviewRequired ? "FlarePort manual review" : "FlarePort artifact integrity",
       head_sha: headSha,
       status: "completed",
-      conclusion: "success",
+      conclusion: reviewRequired ? "neutral" : "success",
       external_id: artifactId,
-      output: {
+      output: reviewRequired ? {
+        title: "Manual review required",
+        summary: `Source artifact ${artifactId}. Check the proposed changes and migration notes. Bot auto-merge is disabled for this PR.`,
+      } : {
         title: "Trusted FlarePort artifact",
         summary: `Artifact ${artifactId} passed FlarePort publication integrity checks.`,
       },

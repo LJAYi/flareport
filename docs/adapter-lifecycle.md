@@ -108,14 +108,42 @@ To enable it deliberately:
    owner review. Choose either the App or the scheduled Actions fallback for a
    given repository to avoid competing updater PRs.
 
-The artifact contains only four version/attribution files. The Bot preserves
-local metadata policy and package settings; it never changes Wrangler, runtime
-variables, D1/R2 identifiers, secrets or workflows. Package wiring differences
-require manual migration. This is not a general adapter-code/config migration
-system: maintainers must hold publication when an upstream upgrade requires
-new helper scripts, bindings or other configuration, and migrate test/user
-repositories separately before releasing it. Upstream runtime compatibility
-and data migration safety still need review.
+### Update classification
+
+| Automatic release plan | What the recipient sees | Merge policy |
+| --- | --- | --- |
+| Version | Normal four-file update, preserving local settings | Existing opt-ins and checks |
+| Template | Draft with the reviewed script changes, file list and test instructions | Human only |
+| High risk | Draft with a D1 backup, migration and recovery checklist | Human only |
+
+The first supported template transition is NodeWarden adapter `0.1.8 → 0.1.10`
+on the same pinned v1.8.2 upstream. The Bot provides a compatibility helper
+for the direct entrypoint and changes only the two reviewed package commands,
+the managed file list and version metadata. It keeps local attribution and
+the current schedule by default. Shared scheduling still requires a separate
+RPC migration. A repository already adapted by hand takes the ordinary
+version path if its package wiring matches.
+
+For draft updates the Bot inspects the pinned tree and checks open PRs against
+the proposed paths. `pending-review-pr:<number>` means review that PR first;
+the next tick will re-evaluate the base. An existing helper is never replaced.
+Truncated trees, ambiguous file modes, more than ten open PRs or a PR with
+100 or more files prevent a draft. A skipped plan creates no dispatch record.
+`manual-migration-required:<fields>` means reconcile the listed custom wiring,
+binding names or lock differences first. Never resolve a skip by resetting
+user settings. Add new transitions as tested Bot-side recipes, not as arbitrary
+files in the publisher payload.
+
+OpenConnector and package scripts containing `d1 migrations apply` are treated
+as high risk even if no SQL is pending. This is not upstream code analysis.
+Hold publication for unreviewed upgrades requiring other migrations, bindings,
+secrets or resource changes. Review the draft, run validation and check recovery
+before marking ready; a human merge may start a Cloudflare build. The veto
+is specific to that PR and applies to FlarePort, not other automations.
+It does not reset the repository's policy or require an approving review
+through GitHub branch protection. Configure that rule separately if needed.
+
+### Rollout thresholds
 
 Defaults require 10 canary successes over 12 hours and then 100 early-phase
 successes over 24 hours. Those are distinct eligible deployment repositories,

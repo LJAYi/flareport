@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { prepareTemplateRelease, publishTemplateRelease } from "../src/template-release.ts";
 import { artifactDigest, VERSION_FILES } from "../apps/github-bot/src/index.ts";
@@ -10,13 +10,16 @@ import { GitHubClient, type UpdatePullRequestInput, type CheckRun, type UpdatePu
 import { MemoryStateStore } from "../apps/github-bot/src/store.ts";
 import { createWorker } from "../apps/github-bot/src/worker.ts";
 import { hmacSha256 } from "../apps/github-bot/src/crypto.ts";
+import { planUpdate } from "../apps/github-bot/src/update-plan.ts";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 
 const root = resolve(import.meta.dirname, "..");
 const env = { ADMIN_TOKEN: "test-admin", ARTIFACT_TOKEN: "test-publisher", WEBHOOK_SECRET: "test-hook", APP_ID: "1234" };
 const base = "b".repeat(40), head = "c".repeat(40), merged = "d".repeat(40);
 
-async function fixture() {
-  const artifact = await prepareTemplateRelease(root, "nodewarden");
+async function fixture(template = "nodewarden") {
+  const artifact = await prepareTemplateRelease(root, template);
   const metadata = JSON.parse(artifact.files.find(file => file.path === "flareport.json")!.content);
   const pkg = JSON.parse(artifact.files.find(file => file.path === "package.json")!.content);
   metadata.adapter.version = pkg.version = "0.1.0";
@@ -60,6 +63,140 @@ async function fixture() {
   }
   return { artifact, metadata, pkg, store, calls, checks, pulls, client, clients, worker, fetcher, register };
 }
+
+async function legacySchedule() {
+  const f = await fixture();
+  // Freeze the reviewed transition even after the public template advances.
+  const commit = "a95df3af6a73d6288dbe7c89d51f3bcc55ea0978";
+  f.artifact.version = "0.1.10";
+  f.artifact.upstreamCommit = commit;
+  for (const file of f.artifact.files) {
+    if (!file.path.endsWith(".json")) continue;
+    const data = JSON.parse(file.content);
+    if (data.adapter) {
+      data.adapter.version = f.artifact.version;
+      data.upstream.commit = commit;
+      if (data.upstream.archiveUrl) data.upstream.archiveUrl = "https://github.com/shuaiplus/nodewarden/archive/" + commit + ".tar.gz";
+    } else {
+      data.version = f.artifact.version;
+      data.scripts.deploy = "node scripts/schedule.mjs --build && npx --yes wrangler@4.114.0 deploy";
+      data.scripts.schedule = "node scripts/schedule.mjs";
+    }
+    file.content = JSON.stringify(data);
+  }
+  f.metadata.upstream.commit = commit;
+  f.metadata.adapter.version = f.pkg.version = "0.1.8";
+  f.metadata.managedFiles = ["package.json", "scripts/prepare-upstream.mjs"];
+  f.pkg.scripts.deploy = "npx --yes wrangler@4.114.0 deploy";
+  delete f.pkg.scripts.schedule;
+  const lock = JSON.parse(f.artifact.files.find(file => file.path === "upstream.lock.json")!.content);
+  lock.adapter.version = "0.1.8";
+  const read = f.client.readJsonFile.bind(f.client);
+  f.client.readJsonFile = async (...args) => args[2] === "upstream.lock.json" ? lock : read(...args);
+  f.client.reviewConflict = async (_owner, _repo, _base, sha, _paths, additions) => {
+    assert.equal(sha, base);
+    assert.deepEqual(additions, ["scripts/schedule.mjs"]);
+    return undefined;
+  };
+  await f.register("canary", "canary");
+  await publishTemplateRelease(f.artifact, "https://bot.test", env.ARTIFACT_TOKEN, f.fetcher);
+  return { ...f, lock, bot: new UpdateOrchestrator(f.store, f.clients) };
+}
+
+test("NodeWarden schedule adoption is one review-only PR, with a runnable, non-mutating default build", async t => {
+  const f = await legacySchedule();
+  let manualCheck = false;
+  f.client.publishArtifactCheck = async (_owner, _repo, _head, _id, manual) => { manualCheck = manual === true; };
+  assert.equal((await f.bot.dispatchReleases())[0]?.reason, "template-review-required");
+  assert.equal((await f.bot.dispatchReleases())[0]?.reason, "already-dispatched");
+  assert.equal(f.calls.length, 1);
+  const pr = f.calls[0]!;
+  assert.ok(pr.draft && manualCheck);
+  assert.match(pr.body, /FLAREPORT_BUILD_SCHEDULE/);
+  assert.doesNotMatch(pr.body, /Version-only update/);
+  assert.equal((await f.store.getDispatchByPull("octo/canary", 1))?.reviewRequired, "template");
+  const files = new Map(pr.files.map(file => [file.path, file.content]));
+  assert.deepEqual([...files.keys()].sort(), ["flareport.json", "package.json", "scripts/schedule.mjs", "upstream.lock.json"]);
+  const metadata = JSON.parse(files.get("flareport.json")!);
+  assert.deepEqual(metadata.management, f.metadata.management);
+  assert.deepEqual(metadata.managedFiles, [...f.metadata.managedFiles, "scripts/schedule.mjs"]);
+  const pkg = JSON.parse(files.get("package.json")!);
+  assert.equal(pkg.description, f.pkg.description);
+  assert.equal(pkg.version, "0.1.10");
+  assert.equal(pkg.scripts.deploy, "node scripts/schedule.mjs --build && " + f.pkg.scripts.deploy);
+  const cwd = await mkdtemp(resolve(tmpdir(), "flareport-schedule-test-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await mkdir(resolve(cwd, "scripts"));
+  await writeFile(resolve(cwd, "scripts/schedule.mjs"), files.get("scripts/schedule.mjs")!);
+  const config = resolve(cwd, "wrangler.jsonc");
+  const original = JSON.stringify({ name: "custom", vars: { keep: 42 }, triggers: { crons: [] } });
+  await writeFile(config, original);
+  const build = (mode?: string) => execFileSync(process.execPath, ["scripts/schedule.mjs", "--build"], {
+    cwd, stdio: "pipe", env: mode ? { FLAREPORT_BUILD_SCHEDULE: mode } : {},
+  });
+  build();
+  assert.throws(() => build("shared:FP_JOB_TEST"), /RPC worker migration/);
+  assert.equal(await readFile(config, "utf8"), original);
+  build("native");
+  assert.deepEqual(JSON.parse(await readFile(config, "utf8")), {
+    name: "custom", vars: { keep: 42, FLAREPORT_SCHEDULE: "native" }, triggers: { crons: ["*/5 * * * *"] },
+  });
+});
+
+test("custom wiring, lock edits, an occupied path or a pending adaptation never write a branch", async () => {
+  const f = await legacySchedule();
+  const skip = async (reason: string) => {
+    assert.equal((await f.bot.dispatchReleases())[0]?.reason, reason);
+    assert.equal(f.calls.length, 0);
+  };
+  const deploy = f.pkg.scripts.deploy;
+  f.pkg.scripts.deploy = "npm run custom";
+  await skip("manual-migration-required:scripts");
+  f.pkg.scripts.deploy = deploy;
+  f.pkg.dependencies = { local: "1.0.0" };
+  await skip("manual-migration-required:scripts,dependencies");
+  delete f.pkg.dependencies;
+  f.pkg.cloudflare.bindings.EXTRA = { description: "local resource" };
+  await skip("manual-migration-required:cloudflare.bindings,scripts");
+  delete f.pkg.cloudflare.bindings.EXTRA;
+  f.lock.custom = true;
+  await skip("manual-migration-required:upstream.lock.json");
+  delete f.lock.custom;
+  for (const reason of ["existing-file:scripts/schedule.mjs", "pending-review-pr:6"]) {
+    f.client.reviewConflict = async () => reason;
+    await skip(reason);
+  }
+  f.client.reviewConflict = async () => {
+    await f.store.putInstallation({ installationId: 42, account: "octo", active: false, updatedAt: "now" });
+    return undefined;
+  };
+  await skip("dispatch-policy-changed");
+});
+
+test("binding descriptions stay local, while a missing binding blocks even a version-only update", async () => {
+  const f = await fixture();
+  f.pkg.cloudflare.bindings.DB.description = "My database";
+  const plan = planUpdate(f.artifact, f.metadata, f.pkg);
+  assert.equal(plan.kind, "version");
+  assert.equal(JSON.parse(plan.files.find(file => file.path === "package.json")!.content).cloudflare.bindings.DB.description, "My database");
+  delete f.pkg.cloudflare.bindings.DB;
+  assert.deepEqual(planUpdate(f.artifact, f.metadata, f.pkg), { kind: "skip", reason: "manual-migration-required:cloudflare.bindings" });
+  assert.throws(() => versionFilesForRepository(f.artifact, f.metadata, f.pkg), /cloudflare\.bindings/);
+});
+
+test("OpenConnector requires a D1 review on upgrade, not when already current", async () => {
+  const f = await fixture("open-connector");
+  await f.register("canary", "canary");
+  f.client.reviewConflict = async () => undefined;
+  await publishTemplateRelease(f.artifact, "https://bot.test", env.ARTIFACT_TOKEN, f.fetcher);
+  await f.worker.scheduled({}, { ...env, AUTO_DISPATCH_ENABLED: "true" });
+  assert.equal(f.calls[0]?.draft, true);
+  assert.match(f.calls[0]!.body, /back up D1/);
+  assert.deepEqual(f.calls[0]!.files.map(file => file.path), [...VERSION_FILES]);
+  assert.equal((await f.store.getDispatchByPull("octo/canary", 1))?.reviewRequired, "high-risk");
+  f.metadata.adapter.version = f.artifact.version;
+  assert.deepEqual(planUpdate(f.artifact, f.metadata, f.pkg), { kind: "skip", reason: "already-current-or-ahead" });
+});
 
 test("both public templates produce deterministic version-only release artifacts", async () => {
   for (const id of ["nodewarden", "open-connector"]) {
