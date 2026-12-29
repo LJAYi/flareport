@@ -242,6 +242,20 @@ test("OpenConnector v1.13's overlay cannot ship to a 0.1.8 deployment as a versi
   assert.throws(() => versionFilesForRepository(artifact, metadata, pkg), /Adapter wiring changed \(scripts\); manual migration required/);
 });
 
+test("the FLAREPORT binding supersedes the old publisher on both routes and grants no admin access", async () => {
+  const f = await fixture();
+  const rotated = { ...env, FLAREPORT: "new-test-publisher" };
+  const send: typeof fetch = async (url, init) => f.worker.fetch(new Request(url, init), rotated);
+  await assert.rejects(publishTemplateRelease(f.artifact, "https://bot.test", env.ARTIFACT_TOKEN, send), /401/);
+  const artifactId = await publishTemplateRelease(f.artifact, "https://bot.test", rotated.FLAREPORT, send);
+  const release = "https://bot.test/api/releases/nodewarden/" + f.artifact.version;
+  assert.equal((await send(release, { method: "PUT", headers: { authorization: "Bearer " + env.ARTIFACT_TOKEN },
+    body: JSON.stringify({ artifactId }) })).status, 401);
+  assert.equal((await send("https://bot.test/api/installations/42", {
+    headers: { authorization: "Bearer " + rotated.FLAREPORT },
+  })).status, 401);
+});
+
 test("publisher authentication is separate, retries preserve a pause, and unsafe/stale releases cannot activate", async () => {
   const f = await fixture();
   await assert.rejects(publishTemplateRelease(f.artifact, "https://bot.test", env.ADMIN_TOKEN, f.fetcher), /401/);
@@ -378,8 +392,9 @@ test("publication workflow validates first and publishes from a separate pinned 
   assert.match(publisher, /FLAREPORT_BOT_PUBLISH_ENABLED == 'true'/);
   assert.match(publisher, /ref: \$\{\{ github.sha \}\}/);
   assert.match(publisher, /environment: flareport-publishing/);
+  assert.match(publisher, /FLAREPORT_ARTIFACT_TOKEN: \$\{\{ secrets\.FLAREPORT \|\| secrets\.FLAREPORT_ARTIFACT_TOKEN \}\}/);
   assert.match(publisher, /persist-credentials: false/);
   assert.match(publisher, /src\/template-release.ts publish/);
   assert.doesNotMatch(publisher, /npm (?:ci|install|run)|contents: write|ADMIN_TOKEN|pull_request_target/);
-  assert.doesNotMatch(workflow.slice(0, workflow.indexOf("  publish-bot-release:")), /ARTIFACT_TOKEN/);
+  assert.doesNotMatch(workflow.slice(0, workflow.indexOf("  publish-bot-release:")), /ARTIFACT_TOKEN|secrets\.FLAREPORT\b/);
 });

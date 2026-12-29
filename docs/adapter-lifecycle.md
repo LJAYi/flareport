@@ -85,8 +85,11 @@ To enable it deliberately:
    applied, its GitHub App credentials installed, and signed Check Run webhooks
    subscribed. Leave `AUTO_DISPATCH_ENABLED` as `"false"` initially.
 2. Create the GitHub environment `flareport-publishing`, restrict it to `main`
-   (and add required reviewers if desired), and store `FLAREPORT_ARTIFACT_TOKEN`
-   there. Its value must match the Bot's `ARTIFACT_TOKEN`, **not** `ADMIN_TOKEN`.
+   (and add required reviewers if desired), and store `FLAREPORT`
+   there. Its value must match the Bot's `FLAREPORT` secret, **not** `ADMIN_TOKEN`.
+   The workflow passes it to the CLI as `FLAREPORT_ARTIFACT_TOKEN`. Old installations
+   can use the legacy GitHub secret `FLAREPORT_ARTIFACT_TOKEN` and Worker binding
+   `ARTIFACT_TOKEN` until rotation. Remove these old secrets when switching.
    Set repository variable `FLAREPORT_BOT_URL` to the Bot's HTTPS origin, with no
    path or query. No Cloudflare deployment or application secrets go in this job.
 3. Set repository variable `FLAREPORT_BOT_PUBLISH_ENABLED=true`, then manually

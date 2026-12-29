@@ -14,6 +14,8 @@ import { dispatchJobs, jobApi, type SchedulerEnv } from "./shared-scheduler.ts";
 export interface Env extends SchedulerEnv {
   WEBHOOK_SECRET: string;
   ADMIN_TOKEN: string;
+  FLAREPORT?: string;
+  /** Legacy installations only; a configured FLAREPORT binding always takes precedence. */
   ARTIFACT_TOKEN?: string;
   SCHEDULER_TOKEN?: string;
   SCHEDULER_MODE?: string;
@@ -99,7 +101,7 @@ export function createWorker(configuredStore?: StateStore, dependencies: WorkerD
 
       const artifactMatch = url.pathname.match(/^\/api\/artifacts\/([a-f0-9]{64})$/);
       if (artifactMatch && request.method === "PUT") {
-        if (!(await isAuthorized(request, env.ARTIFACT_TOKEN ?? ""))) return json({ error: "unauthorized" }, 401);
+        if (!(await isAuthorized(request, env.FLAREPORT ?? env.ARTIFACT_TOKEN ?? ""))) return json({ error: "unauthorized" }, 401);
         const id = artifactMatch[1]!;
         const input = await request.json() as Partial<ArtifactPayload> & { contentHash?: string };
         const claimedHash = input.contentHash;
@@ -114,7 +116,7 @@ export function createWorker(configuredStore?: StateStore, dependencies: WorkerD
       }
       const releaseMatch = url.pathname.match(/^\/api\/releases\/([^/]+)\/([^/]+)$/);
       if (releaseMatch && request.method === "PUT") {
-        if (!(await isAuthorized(request, env.ARTIFACT_TOKEN ?? ""))) return json({ error: "unauthorized" }, 401);
+        if (!(await isAuthorized(request, env.FLAREPORT ?? env.ARTIFACT_TOKEN ?? ""))) return json({ error: "unauthorized" }, 401);
         const input = await request.json() as { artifactId?: unknown };
         if (typeof input.artifactId !== "string" || !/^[a-f0-9]{64}$/.test(input.artifactId)) return json({ error: "invalid-artifact-id" }, 400);
         const artifact = await store.getArtifact(input.artifactId);
