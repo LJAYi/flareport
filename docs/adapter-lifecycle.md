@@ -86,7 +86,7 @@ To enable it deliberately:
    subscribed. Leave `AUTO_DISPATCH_ENABLED` as `"false"` initially.
 2. Create the GitHub environment `flareport-publishing`, restrict it to `main`
    (and add required reviewers if desired), and store `FLAREPORT`
-   there. Its value must match the Bot's `flareport` secret, **not** `ADMIN_TOKEN`.
+   there. Its value must match the Bot's `FLAREPORT` secret, **not** `ADMIN_TOKEN`.
    The workflow passes it to the CLI as `FLAREPORT_ARTIFACT_TOKEN`. Old installations
    can use the legacy GitHub secret `FLAREPORT_ARTIFACT_TOKEN` and Worker binding
    `ARTIFACT_TOKEN` until rotation. Remove these old secrets when switching.

@@ -242,17 +242,17 @@ test("OpenConnector v1.13's overlay cannot ship to a 0.1.8 deployment as a versi
   assert.throws(() => versionFilesForRepository(artifact, metadata, pkg), /Adapter wiring changed \(scripts\); manual migration required/);
 });
 
-test("the flareport binding supersedes the old publisher on both routes and grants no admin access", async () => {
+test("the FLAREPORT binding supersedes the old publisher on both routes and grants no admin access", async () => {
   const f = await fixture();
-  const rotated = { ...env, flareport: "new-test-publisher" };
+  const rotated = { ...env, FLAREPORT: "new-test-publisher" };
   const send: typeof fetch = async (url, init) => f.worker.fetch(new Request(url, init), rotated);
   await assert.rejects(publishTemplateRelease(f.artifact, "https://bot.test", env.ARTIFACT_TOKEN, send), /401/);
-  const artifactId = await publishTemplateRelease(f.artifact, "https://bot.test", rotated.flareport, send);
+  const artifactId = await publishTemplateRelease(f.artifact, "https://bot.test", rotated.FLAREPORT, send);
   const release = "https://bot.test/api/releases/nodewarden/" + f.artifact.version;
   assert.equal((await send(release, { method: "PUT", headers: { authorization: "Bearer " + env.ARTIFACT_TOKEN },
     body: JSON.stringify({ artifactId }) })).status, 401);
   assert.equal((await send("https://bot.test/api/installations/42", {
-    headers: { authorization: "Bearer " + rotated.flareport },
+    headers: { authorization: "Bearer " + rotated.FLAREPORT },
   })).status, 401);
 });
 
