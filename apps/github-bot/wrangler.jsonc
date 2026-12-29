@@ -1,5 +1,5 @@
 {
-  // Set WEBHOOK_SECRET, ADMIN_TOKEN, ARTIFACT_TOKEN, SCHEDULER_TOKEN, APP_ID, and PRIVATE_KEY with `wrangler secret put`.
+  // Set WEBHOOK_SECRET, ADMIN_TOKEN, flareport, SCHEDULER_TOKEN, APP_ID, and PRIVATE_KEY with `wrangler secret put`.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "flareport",
   "main": "src/worker.ts",

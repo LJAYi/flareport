@@ -14,7 +14,7 @@ Set the string values as Worker secrets; never commit them:
 | --- | --- |
 | `WEBHOOK_SECRET` | Verifies `X-Hub-Signature-256` on GitHub webhook requests |
 | `ADMIN_TOKEN` | Bearer token protecting management and dispatch routes |
-| `ARTIFACT_TOKEN` | Separate publisher credential for immutable artifacts and automatic-release activation |
+| `flareport` | Separate publisher credential for immutable artifacts and automatic-release activation. Set the matching GitHub environment secret `FLAREPORT` in `flareport-publishing`. |
 | `SCHEDULER_TOKEN` | Separate credential permitting only a reconciliation tick, not management or publication |
 | `APP_ID` | Numeric GitHub App ID used as the JWT issuer |
 | `PRIVATE_KEY` | GitHub App RSA private key; PKCS#1 and PKCS#8 PEM are accepted |
@@ -67,7 +67,7 @@ Application schedules are separate: this Bot does not execute NodeWarden backups
 
 ## HTTP contract
 
-Bodies and responses are JSON unless empty. Management routes require `Authorization: Bearer <ADMIN_TOKEN>`. Artifact publication requires the distinct `ARTIFACT_TOKEN`; scheduler calls require only `SCHEDULER_TOKEN`.
+Bodies and responses are JSON unless empty. Management routes require `Authorization: Bearer <ADMIN_TOKEN>`. Artifact publication requires the distinct `flareport` secret; scheduler calls require only `SCHEDULER_TOKEN`. Older Workers can still use `ARTIFACT_TOKEN` if the new binding is absent. Remove the old binding during rotation.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
